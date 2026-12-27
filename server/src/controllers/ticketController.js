@@ -77,15 +77,20 @@ const addPcNote = async (req, res, next) => {
     }
 
     const previousStatus = workstation.status;
-    if (newStatus && ['Working', 'Needs Repair', 'Fixed'].includes(newStatus)) {
-      workstation.status = newStatus;
+    const canChangeStatus = ['staff', 'teacher', 'admin'].includes(req.user?.role);
+    const validNewStatus =
+      canChangeStatus && ['Working', 'Needs Repair', 'Fixed'].includes(newStatus)
+        ? newStatus
+        : null;
+    if (validNewStatus) {
+      workstation.status = validNewStatus;
     }
 
     const note = {
-      title: title ? title.trim() : (newStatus ? `Status updated to ${newStatus}` : 'Hardware Maintenance Note'),
+      title: title ? title.trim() : (validNewStatus ? `Status updated to ${validNewStatus}` : 'Hardware Maintenance Note'),
       description: description.trim(),
       previousStatus,
-      newStatus: newStatus || previousStatus,
+      newStatus: validNewStatus || previousStatus,
       reportedBy: reportedBy || req.user?.name || 'Academic Lab User',
       role: role || req.user?.role || 'student',
       createdAt: new Date(),
