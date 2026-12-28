@@ -181,10 +181,10 @@ export default function WorkstationMesh({
           <ringGeometry args={[1.1, 1.28, 32]} />
           <meshBasicMaterial
             color={
-              isSelected ? '#d49b25' :
+              isSelected ? '#1B4332' :
               isNeedsRepair ? '#ef4444' :
               (unallocatedOnly && isVacant) ? '#10b981' :
-              '#d49b25'
+              '#40916C'
             }
             side={THREE.DoubleSide}
             transparent
@@ -199,7 +199,7 @@ export default function WorkstationMesh({
           <div className="pointer-events-none select-none flex flex-col items-center animate-in fade-in zoom-in-95 duration-150">
             <div className="px-3.5 py-2 rounded-xl bg-white/95 border border-slate-200 shadow-xl backdrop-blur-md flex flex-col items-center min-w-[150px] text-center">
               <div className="flex items-center space-x-2">
-                <span className={`w-2 h-2 rounded-full ${isNeedsRepair ? 'bg-rose-500 animate-ping' : isClaimed ? 'bg-maroon-600' : 'bg-emerald-500'}`} />
+                <span className={`w-2 h-2 rounded-full ${isNeedsRepair ? 'bg-rose-500 animate-ping' : isClaimed ? 'bg-forest-600' : 'bg-emerald-500'}`} />
                 <span className="font-bold text-slate-900 text-xs font-mono">{displayLabel}</span>
               </div>
 
@@ -209,7 +209,7 @@ export default function WorkstationMesh({
                 </span>
                 <span className="text-slate-300">•</span>
                 {isClaimed && station.allocatedTo?.tag ? (
-                  <span className="text-maroon-800 font-bold bg-maroon-50 px-1.5 py-0.5 rounded border border-maroon-200">
+                  <span className="text-forest-800 font-bold bg-forest-50 px-1.5 py-0.5 rounded border border-forest-200">
                     [{station.allocatedTo.tag}]
                   </span>
                 ) : (
@@ -223,7 +223,7 @@ export default function WorkstationMesh({
                 </p>
               )}
 
-              <p className="text-xs text-maroon-700 mt-1 uppercase tracking-wider font-semibold">
+              <p className="text-xs text-forest-700 mt-1 uppercase tracking-wider font-semibold">
                 Click to inspect & ticket
               </p>
             </div>

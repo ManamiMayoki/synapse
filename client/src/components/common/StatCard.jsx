@@ -1,33 +1,81 @@
 import React from 'react';
+import { ArrowUpRight } from 'lucide-react';
 
-export default function StatCard({ title, value, change, changeType = 'positive', icon: Icon, subtitle }) {
-  let changeColor = 'text-emerald-600';
-  if (changeType === 'negative') changeColor = 'text-rose-600';
-  if (changeType === 'warning') changeColor = 'text-amber-600';
-  if (changeType === 'neutral') changeColor = 'text-slate-500';
+export default function StatCard({
+  title,
+  value,
+  change,
+  changeType = 'positive',
+  subtitle,
+  variant = 'default',
+  onClick,
+}) {
+  const isPrimary = variant === 'primary';
+
+  let badgeClasses = 'bg-[#eef5f0] text-[#1B4332] border-[#d8e9de]';
+  if (isPrimary) {
+    badgeClasses = 'bg-white/15 text-white border-white/20';
+  } else if (changeType === 'negative') {
+    badgeClasses = 'bg-rose-50 text-rose-700 border-rose-200';
+  } else if (changeType === 'warning') {
+    badgeClasses = 'bg-amber-50 text-amber-800 border-amber-200';
+  } else if (changeType === 'neutral') {
+    badgeClasses = 'bg-[#F6F8F7] text-[#6B7280] border-[#E2E8E5]';
+  }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-white border border-slate-200 shadow-sm p-5 group hover:border-slate-300 hover:shadow-md transition-all duration-300">
-      <div className="flex items-start justify-between relative z-10">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">{title}</p>
-          <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">{value}</h3>
-        </div>
-        {Icon && (
-          <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-maroon-700 shadow-xs group-hover:scale-105 group-hover:bg-maroon-50 group-hover:border-maroon-200 transition-all duration-300">
-            <Icon className="w-6 h-6" />
-          </div>
-        )}
+    <div
+      onClick={onClick}
+      className={`relative overflow-hidden rounded-[20px] p-5 transition-all duration-200 ${
+        onClick ? 'cursor-pointer' : ''
+      } ${
+        isPrimary
+          ? 'bg-gradient-to-br from-[#1B4332] to-[#2D4A3E] text-white shadow-sm hover:shadow-md'
+          : 'bg-white border border-[#E2E8E5] text-[#111827] shadow-card hover:shadow-card-hover'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <p
+          className={`text-sm font-medium ${
+            isPrimary ? 'text-white/90' : 'text-[#111827]'
+          }`}
+        >
+          {title}
+        </p>
+
+        <span
+          className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-transform duration-200 ${
+            onClick ? 'group-hover:scale-105' : ''
+          } ${
+            isPrimary
+              ? 'bg-white text-[#111827]'
+              : 'bg-white border border-[#E2E8E5] text-[#111827]'
+          }`}
+        >
+          <ArrowUpRight className="w-4 h-4" />
+        </span>
       </div>
 
+      <h3
+        className={`text-3xl sm:text-4xl font-bold tracking-tight mt-2 ${
+          isPrimary ? 'text-white' : 'text-[#111827]'
+        }`}
+      >
+        {value}
+      </h3>
+
       {(change || subtitle) && (
-        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs relative z-10">
+        <div className="mt-4 flex items-center gap-2 text-xs">
           {change && (
-            <span className={`font-semibold ${changeColor}`}>
+            <span className={`px-2 py-0.5 rounded-full border font-semibold ${badgeClasses}`}>
               {change}
             </span>
           )}
-          {subtitle && <span className="text-slate-500 font-medium">{subtitle}</span>}
+          {subtitle && (
+            <span className={isPrimary ? 'text-white/80' : 'text-[#6B7280]'}>
+              {subtitle}
+            </span>
+          )}
         </div>
       )}
     </div>

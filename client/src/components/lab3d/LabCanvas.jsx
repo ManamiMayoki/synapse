@@ -521,7 +521,7 @@ export default function LabCanvas() {
       {loading ? (
         <div className="w-full h-full flex items-center justify-center text-center text-slate-500">
           <div className="flex flex-col items-center space-y-3">
-            <div className="w-10 h-10 border-2 border-maroon-700 border-t-transparent rounded-full animate-spin" />
+            <div className="w-10 h-10 border-2 border-[#1B4332] border-t-transparent rounded-full animate-spin" />
             <p className="text-sm font-mono font-medium">Loading {activeRoom?.roomCode} 3D digital twin...</p>
           </div>
         </div>
@@ -618,7 +618,7 @@ export default function LabCanvas() {
             <div className="bg-white/95 px-4 py-2 rounded-xl text-xs text-slate-700 border border-slate-200 flex items-center space-x-2.5 shadow-md">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>
-                <strong>Interactive 3D Lab:</strong> Drag to rotate, scroll or use <strong className="text-maroon-700 font-mono">+ / -</strong> to zoom, click any workstation to inspect.
+                <strong>Interactive 3D Lab:</strong> Drag to rotate, scroll or use <strong className="text-[#1B4332] font-mono">+ / -</strong> to zoom, click any workstation to inspect.
               </span>
             </div>
           </div>
@@ -658,92 +658,92 @@ export default function LabCanvas() {
           size="md"
         >
           <form onSubmit={handleSaveBenchEquipment} className="space-y-4">
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#6B7280]">
               Update electronic equipment allocation for this workbench in Lab 101 (1st Floor).
             </p>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Breadboards (Units)</label>
+                <label className="block text-[#111827] font-semibold mb-1">Breadboards (Units)</label>
                 <input
                   type="number"
                   min="0"
                   max="20"
                   value={benchBreadboards}
                   onChange={(e) => setBenchBreadboards(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Resistor Kits (Sets)</label>
+                <label className="block text-[#111827] font-semibold mb-1">Resistor Kits (Sets)</label>
                 <input
                   type="number"
                   min="0"
                   max="20"
                   value={benchResistors}
                   onChange={(e) => setBenchResistors(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">DC Voltmeters (0-30V)</label>
+                <label className="block text-[#111827] font-semibold mb-1">DC Voltmeters (0-30V)</label>
                 <input
                   type="number"
                   min="0"
                   max="10"
                   value={benchVoltmeters}
                   onChange={(e) => setBenchVoltmeters(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">DC Ammeters (0-5A)</label>
+                <label className="block text-[#111827] font-semibold mb-1">DC Ammeters (0-5A)</label>
                 <input
                   type="number"
                   min="0"
                   max="10"
                   value={benchAmmeters}
                   onChange={(e) => setBenchAmmeters(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Digital Multimeters</label>
+                <label className="block text-[#111827] font-semibold mb-1">Digital Multimeters</label>
                 <input
                   type="number"
                   min="0"
                   max="6"
                   value={benchMultimeters}
                   onChange={(e) => setBenchMultimeters(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Oscilloscopes (50MHz)</label>
+                <label className="block text-[#111827] font-semibold mb-1">Oscilloscopes (50MHz)</label>
                 <input
                   type="number"
                   min="0"
                   max="4"
                   value={benchOscilloscopes}
                   onChange={(e) => setBenchOscilloscopes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1 text-xs">Technician Notes</label>
+              <label className="block text-[#111827] font-semibold mb-1 text-xs">Technician Notes</label>
               <textarea
                 rows="2"
                 value={benchNotes}
                 onChange={(e) => setBenchNotes(e.target.value)}
                 placeholder="Calibration records, terminal adjustments..."
-                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white text-xs"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] text-xs focus:outline-none focus:border-[#1B4332]"
               />
             </div>
 
@@ -751,13 +751,13 @@ export default function LabCanvas() {
               <button
                 type="button"
                 onClick={() => setSelectedBenchForEdit(null)}
-                className="px-4 py-2 rounded-xl bg-zinc-800 text-slate-300 text-xs font-semibold hover:bg-zinc-700"
+                className="px-4 py-2 rounded-full bg-[#F6F8F7] text-[#6B7280] border border-[#E2E8E5] text-xs font-semibold hover:text-[#111827]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-maroon-700 to-gold-600 text-white text-xs font-bold hover:from-maroon-600 hover:to-gold-500 shadow-glow-maroon"
+                className="px-5 py-2 rounded-full bg-[#1B4332] hover:bg-[#2D4A3E] text-white text-xs font-semibold shadow-sm"
               >
                 Save Equipment
               </button>

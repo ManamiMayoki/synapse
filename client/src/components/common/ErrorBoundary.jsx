@@ -4,7 +4,7 @@ import { AlertOctagon, RefreshCw, Home, ShieldAlert } from 'lucide-react';
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null, showDetails: true };
+    this.state = { hasError: false, error: null, showDetails: false };
   }
 
   static getDerivedStateFromError(error) {
@@ -22,26 +22,24 @@ export default class ErrorBoundary extends React.Component {
 
   handleGoHome = () => {
     this.setState({ hasError: false, error: null });
-    window.location.href = '/lab3d';
+    window.location.href = '/dashboard';
   };
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-zinc-975 flex items-center justify-center p-6 text-center select-none">
-          <div className="max-w-lg w-full glass-card p-8 rounded-3xl border border-maroon-700/50 shadow-glow-maroon relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-maroon-900/20 rounded-full blur-3xl pointer-events-none" />
-            
-            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-maroon-950/80 border border-maroon-600/60 flex items-center justify-center text-maroon-400 shadow-inner">
-              <AlertOctagon className="w-8 h-8" />
+        <div className="min-h-screen bg-[#F6F8F7] flex items-center justify-center p-6 text-center select-none">
+          <div className="max-w-lg w-full bg-white p-8 rounded-[20px] border border-[#E2E8E5] shadow-card relative overflow-hidden">
+            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-[#eef5f0] border border-[#d8e9de] flex items-center justify-center text-[#1B4332]">
+              <AlertOctagon className="w-7 h-7" />
             </div>
 
-            <h3 className="text-xl sm:text-2xl font-black text-white mb-2 tracking-tight">
+            <h3 className="text-xl font-bold text-[#111827] mb-2 tracking-tight">
               Display Module Interrupted
             </h3>
-            
-            <p className="text-xs sm:text-sm text-slate-400 mb-6 leading-relaxed">
-              An unexpected graphics or interface condition occurred. You can safely restore the viewport or return to the department lab selector.
+
+            <p className="text-sm text-[#6B7280] mb-6 leading-relaxed">
+              An unexpected interface error occurred. You can reload the page or return to the dashboard.
             </p>
 
             {this.state.error && (
@@ -49,13 +47,13 @@ export default class ErrorBoundary extends React.Component {
                 <button
                   type="button"
                   onClick={() => this.setState((prev) => ({ showDetails: !prev.showDetails }))}
-                  className="text-[11px] font-mono text-gold-400 hover:text-gold-300 underline flex items-center space-x-1 mb-2"
+                  className="text-xs font-mono text-[#1B4332] hover:text-[#2D4A3E] underline flex items-center space-x-1 mb-2"
                 >
                   <ShieldAlert className="w-3.5 h-3.5" />
                   <span>{this.state.showDetails ? 'Hide Diagnostic Trace' : 'View Diagnostic Details'}</span>
                 </button>
                 {this.state.showDetails && (
-                  <pre className="p-3 rounded-xl bg-black/60 border border-white/10 text-[10px] text-rose-300 font-mono overflow-x-auto max-h-40 whitespace-pre-wrap">
+                  <pre className="p-3 rounded-xl bg-[#F6F8F7] border border-[#E2E8E5] text-[11px] text-rose-700 font-mono overflow-x-auto max-h-40 whitespace-pre-wrap">
                     {this.state.error?.toString()}
                     {'\n'}
                     {this.state.error?.stack}
@@ -68,7 +66,7 @@ export default class ErrorBoundary extends React.Component {
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-maroon-700 to-gold-600 hover:from-maroon-600 hover:to-gold-500 text-white font-bold text-xs shadow-lg shadow-maroon-900/40 transition-all duration-200"
+                className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-full bg-[#1B4332] hover:bg-[#2D4A3E] text-white font-semibold text-xs shadow-sm transition-colors"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Reload Interface</span>
@@ -77,10 +75,10 @@ export default class ErrorBoundary extends React.Component {
               <button
                 type="button"
                 onClick={this.handleGoHome}
-                className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-white/10 text-slate-300 hover:text-white font-semibold text-xs transition-all duration-200"
+                className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-full bg-white hover:bg-[#F6F8F7] border border-[#E2E8E5] text-[#111827] font-semibold text-xs transition-colors"
               >
                 <Home className="w-4 h-4" />
-                <span>Go to Lab 3D Map</span>
+                <span>Back to Dashboard</span>
               </button>
             </div>
           </div>
