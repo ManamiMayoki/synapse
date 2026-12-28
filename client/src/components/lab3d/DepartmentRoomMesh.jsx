@@ -70,7 +70,7 @@ export default function DepartmentRoomMesh({
       {/* 4. Column A & Column B Tactical Floor Labels */}
       <Html position={[-3.2, 0.05, 6.8]} transform rotation={[-Math.PI / 2, 0, 0]} scale={0.5}>
         <div className="pointer-events-none select-none text-center">
-          <span className="px-2 py-0.5 rounded bg-zinc-950/90 border border-white/20 text-[10px] font-mono font-bold tracking-widest text-gold-300">
+          <span className="px-2 py-0.5 rounded bg-zinc-950/90 border border-white/20 text-[10px] font-mono font-bold tracking-widest text-forest-300">
             COLUMN A • PC-01..04
           </span>
         </div>
@@ -78,7 +78,7 @@ export default function DepartmentRoomMesh({
 
       <Html position={[3.2, 0.05, 6.8]} transform rotation={[-Math.PI / 2, 0, 0]} scale={0.5}>
         <div className="pointer-events-none select-none text-center">
-          <span className="px-2 py-0.5 rounded bg-zinc-950/90 border border-white/20 text-[10px] font-mono font-bold tracking-widest text-gold-300">
+          <span className="px-2 py-0.5 rounded bg-zinc-950/90 border border-white/20 text-[10px] font-mono font-bold tracking-widest text-forest-300">
             COLUMN B • PC-05..08
           </span>
         </div>
@@ -140,7 +140,7 @@ export default function DepartmentRoomMesh({
 
         {/* Screen Content Overlay */}
         <Html position={[0, 0, 0.08]} transform scale={0.4} center>
-          <div className="w-[680px] h-[310px] p-5 bg-zinc-950/95 border border-gold-500/30 rounded-xl font-mono text-slate-200 select-none flex flex-col justify-between">
+          <div className="w-[680px] h-[310px] p-5 bg-zinc-950/95 border border-forest-400/30 rounded-xl font-mono text-slate-200 select-none flex flex-col justify-between">
             <div className="flex items-center justify-between border-b border-white/10 pb-2">
               <div className="flex items-center space-x-2">
                 <span className="w-2 h-2 rounded-full" style={{ backgroundColor: lab.accentColor }} />
@@ -148,7 +148,7 @@ export default function DepartmentRoomMesh({
                   {lab.code} — {lab.name}
                 </span>
               </div>
-              <span className="text-[11px] text-gold-400 font-semibold">{lab.floor}</span>
+              <span className="text-[11px] text-forest-400 font-semibold">{lab.floor}</span>
             </div>
 
             {/* Room-specific live dashboard mock */}
@@ -156,7 +156,7 @@ export default function DepartmentRoomMesh({
               <div className="p-2.5 rounded-lg bg-zinc-900/80 border border-white/5">
                 <p className="text-[10px] text-slate-400">Layout Structure</p>
                 <p className="text-sm font-bold text-white mt-0.5">2 Columns × 4 PCs</p>
-                <p className="text-[10px] text-gold-400">8 Workstations Total</p>
+                <p className="text-[10px] text-forest-400">8 Workstations Total</p>
               </div>
 
               <div className="p-2.5 rounded-lg bg-zinc-900/80 border border-white/5">
@@ -176,7 +176,7 @@ export default function DepartmentRoomMesh({
 
             <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[10px] text-slate-400">
               <span>Synapse 3D Digital Twin • Department of CSE</span>
-              <span className="text-gold-300 font-semibold">Click any PC to inspect</span>
+              <span className="text-forest-300 font-semibold">Click any PC to inspect</span>
             </div>
           </div>
         </Html>
