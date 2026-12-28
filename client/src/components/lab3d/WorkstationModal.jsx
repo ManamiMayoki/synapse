@@ -33,6 +33,10 @@ export default function WorkstationModal({ station, onClose }) {
   const [noteStatusChange, setNoteStatusChange] = useState('');
   const [submittingNote, setSubmittingNote] = useState(false);
 
+  // Only lab staff/teachers/admins can change workstation health.
+  // Students report issues via notes/tickets, keeping the 3D status map trustworthy.
+  const canUpdateStatus = ['staff', 'teacher', 'admin'].includes(role);
+
   // Status Direct Update State
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
@@ -53,9 +57,15 @@ export default function WorkstationModal({ station, onClose }) {
 
     setSubmittingNote(true);
     const res = await addPcNote(station.pcId, {
-      title: noteTitle.trim() || (noteStatusChange ? `Status set to ${noteStatusChange}` : 'Maintenance Log'),
+      title:
+        noteTitle.trim() ||
+        (canUpdateStatus
+          ? noteStatusChange
+            ? `Status set to ${noteStatusChange}`
+            : 'Maintenance Log'
+          : 'Student Issue Report'),
       description: noteDescription.trim(),
-      newStatus: noteStatusChange || undefined,
+      newStatus: canUpdateStatus ? noteStatusChange || undefined : undefined,
       reportedBy: user?.name || 'Academic Lab Member',
       role: role || 'student',
     });
@@ -109,7 +119,8 @@ export default function WorkstationModal({ station, onClose }) {
           </div>
         </div>
 
-        {/* Quick Status Buttons */}
+        {/* Quick Status Buttons (Staff/Admin only) */}
+        {canUpdateStatus && (
         <div className="text-right flex flex-col items-end space-y-1">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Update Status:</span>
           <div className="flex items-center space-x-1.5">
@@ -150,6 +161,7 @@ export default function WorkstationModal({ station, onClose }) {
             </button>
           </div>
         </div>
+        )}
       </div>
 
       {/* Tab Navigation */}
@@ -200,9 +212,11 @@ export default function WorkstationModal({ station, onClose }) {
             <div className="flex items-center justify-between">
               <span className="font-bold text-slate-900 flex items-center space-x-1.5 text-sm">
                 <FileText className="w-4 h-4 text-maroon-700" />
-                <span>Log Custom Diagnostic Note or Fix</span>
+                <span>{canUpdateStatus ? 'Log Custom Diagnostic Note or Fix' : 'Report an Issue on this PC'}</span>
               </span>
-              <span className="text-xs text-slate-500">Explaining problem or maintenance performed</span>
+              <span className="text-xs text-slate-500">
+                {canUpdateStatus ? 'Explaining problem or maintenance performed' : 'Staff will review and update this PC'}
+              </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -216,25 +230,31 @@ export default function WorkstationModal({ station, onClose }) {
                 />
               </div>
 
-              <div>
-                <select
-                  value={noteStatusChange}
-                  onChange={(e) => setNoteStatusChange(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 text-sm focus:outline-none focus:border-maroon-600 cursor-pointer"
-                >
-                  <option value="">Keep status ({station.status})</option>
-                  <option value="Working">Mark as Working (Operational)</option>
-                  <option value="Needs Repair">Mark as Needs Repair (Take Offline)</option>
-                  <option value="Fixed">Mark as Fixed (Serviced)</option>
-                </select>
-              </div>
+              {canUpdateStatus && (
+                <div>
+                  <select
+                    value={noteStatusChange}
+                    onChange={(e) => setNoteStatusChange(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 text-sm focus:outline-none focus:border-maroon-600 cursor-pointer"
+                  >
+                    <option value="">Keep status ({station.status})</option>
+                    <option value="Working">Mark as Working (Operational)</option>
+                    <option value="Needs Repair">Mark as Needs Repair (Take Offline)</option>
+                    <option value="Fixed">Mark as Fixed (Serviced)</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             <div>
               <textarea
                 rows={3}
                 required
-                placeholder="Write a custom descriptive note explaining the exact problem observed, error messages, or fix applied (e.g. Re-seated RAM module, replaced Cat6 cable, reapplied thermal paste)..."
+                placeholder={
+                  canUpdateStatus
+                    ? 'Write a custom descriptive note explaining the exact problem observed, error messages, or fix applied (e.g. Re-seated RAM module, replaced Cat6 cable, reapplied thermal paste)...'
+                    : 'Describe the problem you faced (e.g. No display output, broken keyboard key, slow boot, network dead)...'
+                }
                 value={noteDescription}
                 onChange={(e) => setNoteDescription(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:border-maroon-600 resize-none leading-relaxed"
@@ -248,7 +268,13 @@ export default function WorkstationModal({ station, onClose }) {
                 className="px-4 py-2 rounded-xl bg-maroon-700 hover:bg-maroon-800 text-white font-bold text-xs uppercase tracking-wider transition-all shadow-sm disabled:opacity-40 flex items-center space-x-1.5"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>{submittingNote ? 'Saving Note...' : 'Log Custom Note'}</span>
+                <span>
+                  {submittingNote
+                    ? 'Submitting...'
+                    : canUpdateStatus
+                    ? 'Log Custom Note'
+                    : 'Submit Issue Report'}
+                </span>
               </button>
             </div>
           </form>
