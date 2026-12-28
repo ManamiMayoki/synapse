@@ -17,8 +17,8 @@ html, body, #root {
 
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #F6F8F7;
+  color: #111827;
   font-size: 15px;
   line-height: 1.6;
   overflow-x: hidden;
@@ -29,38 +29,50 @@ body {
 .bg-cyber-grid {
   background-size: 32px 32px;
   background-image: 
-    linear-gradient(to right, rgba(148, 163, 184, 0.15) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.15) 1px, transparent 1px);
+    linear-gradient(to right, rgba(226, 232, 229, 0.5) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 232, 229, 0.5) 1px, transparent 1px);
 }
 
 .bg-radial-vignette {
-  background: radial-gradient(circle at 50% 10%, rgba(128, 0, 0, 0.05) 0%, rgba(248, 250, 252, 1) 70%);
+  background: radial-gradient(circle at 50% 10%, rgba(27, 67, 50, 0.05) 0%, rgba(246, 248, 247, 1) 70%);
 }
 
-/* Glassmorphism Styles (Light Mode) */
+/* Diagonal striped pattern for pending / inactive analytics elements */
+.bg-diagonal-stripes {
+  background-color: #F3F5F4;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 4px,
+    #DCE3DF 4px,
+    #DCE3DF 7px
+  );
+}
+
+/* Glassmorphism Styles (Botanical Light Mode) */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+  border: 1px solid #E2E8E5;
+  box-shadow: 0 4px 20px -2px rgba(17, 24, 39, 0.04);
 }
 
 .glass-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05), 0 1px 2px -1px rgba(15, 23, 42, 0.04);
+  background: #FFFFFF;
+  border: 1px solid #E2E8E5;
+  box-shadow: 0 1px 3px 0 rgba(17, 24, 39, 0.04), 0 1px 2px -1px rgba(17, 24, 39, 0.03);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 10px 25px -4px rgba(15, 23, 42, 0.08), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
+  border-color: #B7D4C2;
+  box-shadow: 0 10px 25px -4px rgba(27, 67, 50, 0.08), 0 4px 6px -2px rgba(17, 24, 39, 0.03);
 }
 
-.glass-maroon {
-  background: linear-gradient(135deg, rgba(253, 242, 240, 0.95) 0%, rgba(250, 227, 223, 0.9) 100%);
-  border: 1px solid #f5c3b8;
+.glass-forest {
+  background: linear-gradient(135deg, rgba(238, 245, 240, 0.95) 0%, rgba(216, 233, 222, 0.9) 100%);
+  border: 1px solid #B7D4C2;
 }
 
 /* Clean Light Scrollbars */

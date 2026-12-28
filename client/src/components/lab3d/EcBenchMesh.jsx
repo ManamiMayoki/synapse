@@ -74,8 +74,8 @@ export default function EcBenchMesh({
             }}
             className="cursor-pointer select-none flex flex-col items-center animate-in fade-in zoom-in-95 duration-150"
           >
-            <div className="px-3 py-1.5 rounded-xl border border-gold-500/60 bg-zinc-950/98 text-gold-300 font-mono text-[10px] font-bold shadow-2xl flex items-center space-x-1.5 backdrop-blur-xl">
-              <span className="w-2 h-2 rounded-full bg-gold-400" />
+            <div className="px-3 py-1.5 rounded-xl border border-forest-400/60 bg-zinc-950/98 text-forest-300 font-mono text-[10px] font-bold shadow-2xl flex items-center space-x-1.5 backdrop-blur-xl">
+              <span className="w-2 h-2 rounded-full bg-forest-400" />
               <span>{table.tableId || `Table-${table.row}${table.col}`}</span>
               {hasPc && (
                 <span className="px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 text-[8px] font-extrabold uppercase">
@@ -83,9 +83,9 @@ export default function EcBenchMesh({
                 </span>
               )}
             </div>
-            <div className="mt-1 px-2.5 py-1 rounded-lg bg-zinc-950/98 border border-gold-500/30 text-[9px] text-slate-300 text-center shadow-xl backdrop-blur-md">
+            <div className="mt-1 px-2.5 py-1 rounded-lg bg-zinc-950/98 border border-forest-400/30 text-[9px] text-slate-300 text-center shadow-xl backdrop-blur-md">
               <p className="font-bold text-white">{table.label}</p>
-              <p className="text-gold-300/90 font-mono">
+              <p className="text-forest-300/90 font-mono">
                 {table.equipment?.breadboards || 4} Breadboards • {table.equipment?.voltageMeters || 2} Meters
               </p>
               <p className="text-slate-400 text-[8px] mt-0.5">Click to configure bench gear</p>

@@ -7,31 +7,25 @@ export default {
   theme: {
     extend: {
       colors: {
-        maroon: {
-          50: '#fdf2f0',
-          100: '#fae3df',
-          200: '#f5c3b8',
-          300: '#eb8d78',
-          400: '#da664e',
-          500: '#be4933',
-          600: '#a33b26', // Crimson accent
-          700: '#800000', // Heritage Maroon
-          800: '#64101e',
-          850: '#4d0c16',
-          900: '#380a11',
-          950: '#1e0508',
+        forest: {
+          50: '#eef5f0',
+          100: '#d8e9de',
+          200: '#b7d4c2',
+          300: '#88b99d',
+          400: '#52B788', // Secondary emerald/sage
+          500: '#40916C', // Secondary sage
+          600: '#2D4A3E', // Primary botanical green
+          700: '#1B4332', // Primary dark forest green
+          800: '#153527',
+          900: '#0f271d',
+          950: '#081711',
         },
-        gold: {
-          950: '#1a1304',
-          900: '#332408',
-          800: '#5c410e',
-          700: '#805d15',
-          600: '#a4773a', // Regal Gold
-          500: '#c59238',
-          400: '#d49b25', // Radiant Gold
-          300: '#e7b958',
-          200: '#f3d48d',
-          100: '#faecc8',
+        botanical: {
+          canvas: '#F6F8F7',
+          surface: '#FFFFFF',
+          border: '#E2E8E5',
+          text: '#111827',
+          muted: '#6B7280',
         },
         zinc: {
           850: '#1f1f23',
@@ -45,11 +39,10 @@ export default {
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
       },
       boxShadow: {
-        'glow-gold': '0 0 25px -5px rgba(212, 155, 37, 0.4)',
-        'glow-gold-lg': '0 0 40px -5px rgba(212, 155, 37, 0.6)',
-        'glow-maroon': '0 0 25px -5px rgba(163, 59, 38, 0.45)',
-        'glow-maroon-lg': '0 0 45px -5px rgba(128, 0, 0, 0.65)',
-        'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.37)',
+        'glow-forest': '0 10px 30px -10px rgba(27, 67, 50, 0.3)',
+        'card': '0 1px 3px 0 rgba(17, 24, 39, 0.04), 0 1px 2px -1px rgba(17, 24, 39, 0.03)',
+        'card-hover': '0 10px 25px -5px rgba(27, 67, 50, 0.08), 0 4px 10px -4px rgba(17, 24, 39, 0.04)',
+        'glass': '0 8px 32px 0 rgba(0, 0, 0, 0.12)',
       },
       animation: {
         'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',

@@ -4,7 +4,7 @@ import { ToastProvider } from './context/ToastContext';
 import { AuthProvider } from './context/AuthContext';
 import { LabDataProvider } from './context/LabDataContext';
 import ErrorBoundary from './components/common/ErrorBoundary';
-import Navbar from './components/common/Navbar';
+import AppLayout from './components/common/AppLayout';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import Login from './components/auth/Login';
 import Register from './components/auth/Register';
@@ -12,6 +12,7 @@ import LabCanvas from './components/lab3d/LabCanvas';
 import DashboardRouter from './components/dashboard/DashboardRouter';
 import InventoryPage from './components/dashboard/InventoryPage';
 import TicketsPage from './components/dashboard/TicketsPage';
+import UsersPage from './components/dashboard/UsersPage';
 
 export default function App() {
   return (
@@ -20,89 +21,77 @@ export default function App() {
         <AuthProvider>
           <LabDataProvider>
             <BrowserRouter>
-              <div className="h-screen w-screen bg-slate-50 text-slate-800 flex flex-col font-sans selection:bg-maroon-100 selection:text-maroon-900 overflow-hidden">
-                <Navbar />
+              <Routes>
+                {/* Public Minimal Auth Routes */}
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
 
-                <main className="flex-1 w-full relative min-h-0 overflow-hidden">
-                  <Routes>
-                    {/* Public Auth Routes */}
-                    <Route
-                      path="/login"
-                      element={
-                        <div className="w-full h-full overflow-y-auto">
-                          <Login />
-                        </div>
-                      }
-                    />
-                    <Route
-                      path="/register"
-                      element={
-                        <div className="w-full h-full overflow-y-auto">
-                          <Register />
-                        </div>
-                      }
-                    />
+                {/* 3D Interactive Lab Twin */}
+                <Route
+                  path="/lab3d"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout fullBleed>
+                        <ErrorBoundary>
+                          <LabCanvas />
+                        </ErrorBoundary>
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
 
-                    {/* 3D Interactive Lab Twin - Full Page / Full Viewport */}
-                    <Route
-                      path="/lab3d"
-                      element={
-                        <ProtectedRoute>
-                          <ErrorBoundary>
-                            <LabCanvas />
-                          </ErrorBoundary>
-                        </ProtectedRoute>
-                      }
-                    />
+                {/* Role-Based Dashboard */}
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <DashboardRouter />
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
 
-                    {/* Role-Based Dynamic Dashboards */}
-                    <Route
-                      path="/dashboard"
-                      element={
-                        <ProtectedRoute>
-                          <div className="w-full h-full overflow-y-auto">
-                            <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8">
-                              <DashboardRouter />
-                            </div>
-                          </div>
-                        </ProtectedRoute>
-                      }
-                    />
+                {/* Hardware Inventory & Checkout */}
+                <Route
+                  path="/inventory"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <InventoryPage />
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
 
-                    {/* Hardware Inventory Catalog */}
-                    <Route
-                      path="/inventory"
-                      element={
-                        <ProtectedRoute>
-                          <div className="w-full h-full overflow-y-auto">
-                            <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8">
-                              <InventoryPage />
-                            </div>
-                          </div>
-                        </ProtectedRoute>
-                      }
-                    />
+                {/* Maintenance Tickets */}
+                <Route
+                  path="/tickets"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <TicketsPage />
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
 
-                    {/* Maintenance Incident Tickets */}
-                    <Route
-                      path="/tickets"
-                      element={
-                        <ProtectedRoute>
-                          <div className="w-full h-full overflow-y-auto">
-                            <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-8">
-                              <TicketsPage />
-                            </div>
-                          </div>
-                        </ProtectedRoute>
-                      }
-                    />
+                {/* Users & Permissions */}
+                <Route
+                  path="/users"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout>
+                        <UsersPage />
+                      </AppLayout>
+                    </ProtectedRoute>
+                  }
+                />
 
-                    {/* Default Route */}
-                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="*" element={<Navigate to="/dashboard" replace />} />
-                  </Routes>
-                </main>
-              </div>
+                {/* Default Routes */}
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path="*" element={<Navigate to="/dashboard" replace />} />
+              </Routes>
             </BrowserRouter>
           </LabDataProvider>
         </AuthProvider>

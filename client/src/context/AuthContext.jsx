@@ -1,38 +1,19 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import api from '../services/api';
 
 const AuthContext = createContext(null);
 
-export const DEMO_ACCOUNTS = {
-  student: {
-    id: 'usr_student_01',
-    name: 'Alex Vance',
-    email: 'student@synapse.edu',
-    role: 'student',
-    studentId: 'CSE-2022-042',
-    department: 'Computer Science & Engineering',
-    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&auto=format&fit=crop&q=80',
-  },
-  staff: {
-    id: 'usr_staff_01',
-    name: 'Marcus Holloway',
-    email: 'staff@synapse.edu',
-    role: 'staff',
-    staffId: 'STAFF-LAB-09',
-    department: 'CSE Systems & Hardware Ops',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80',
-  },
-  admin: {
-    id: 'usr_admin_01',
-    name: 'Dr. Evelyn Reed',
-    email: 'admin@synapse.edu',
-    role: 'admin',
-    staffId: 'ADMIN-DIR-01',
-    department: 'Department Chair & Lab Infrastructure',
-    avatar: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120&auto=format&fit=crop&q=80',
-  },
-};
-
 export const AuthProvider = ({ children }) => {
+  const [token, setToken] = useState(() => {
+    const savedToken = localStorage.getItem('synapse_token');
+    if (savedToken && savedToken.startsWith('synapse_jwt_')) {
+      localStorage.removeItem('synapse_token');
+      localStorage.removeItem('synapse_user');
+      return null;
+    }
+    return savedToken || null;
+  });
+
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('synapse_user');
     if (saved) {
@@ -43,10 +24,8 @@ export const AuthProvider = ({ children }) => {
         return null;
       }
     }
-    return null; // Visitors must sign in or register to access the lab console
+    return null;
   });
-
-  const [token, setToken] = useState(() => localStorage.getItem('synapse_token') || null);
 
   useEffect(() => {
     if (user) {
@@ -64,63 +43,43 @@ export const AuthProvider = ({ children }) => {
     }
   }, [token]);
 
-  // Login handler
   const login = async (email, password) => {
-    // Check demo accounts first
-    const matchedRole = Object.keys(DEMO_ACCOUNTS).find(
-      (role) => DEMO_ACCOUNTS[role].email.toLowerCase() === email.toLowerCase()
-    );
+    const { data } = await api.post('/auth/login', {
+      email: email.trim(),
+      password,
+    });
 
-    if (matchedRole) {
-      const demoUser = DEMO_ACCOUNTS[matchedRole];
-      setUser(demoUser);
-      setToken(`synapse_jwt_${matchedRole}_${Date.now()}`);
-      return { success: true, user: demoUser };
+    if (data?.success && data?.user && data?.token) {
+      setUser(data.user);
+      setToken(data.token);
+      return { success: true, user: data.user };
     }
 
-    // Custom login fallback
-    const customUser = {
-      id: `usr_${Date.now()}`,
-      name: email.split('@')[0],
-      email,
-      role: email.includes('admin') ? 'admin' : email.includes('staff') ? 'staff' : 'student',
-      department: 'Computer Science & Engineering',
-      studentId: `CSE-${Math.floor(1000 + Math.random() * 9000)}`,
-    };
-    setUser(customUser);
-    setToken(`synapse_jwt_custom_${Date.now()}`);
-    return { success: true, user: customUser };
+    throw new Error(data?.message || 'Authentication failed.');
   };
 
-  // Register handler
-  const register = async (userData) => {
-    const newUser = {
-      id: `usr_${Date.now()}`,
-      name: userData.name,
-      email: userData.email,
-      role: userData.role || 'student',
-      studentId: userData.studentId || `CSE-${Math.floor(1000 + Math.random() * 9000)}`,
-      department: userData.department || 'Computer Science & Engineering',
-    };
-    setUser(newUser);
-    setToken(`synapse_jwt_reg_${Date.now()}`);
-    return { success: true, user: newUser };
+  const register = async ({ name, email, password, role }) => {
+    const { data } = await api.post('/auth/register', {
+      name: name.trim(),
+      email: email.trim(),
+      password,
+      role: role || 'student',
+    });
+
+    if (data?.success && data?.user && data?.token) {
+      setUser(data.user);
+      setToken(data.token);
+      return { success: true, user: data.user };
+    }
+
+    throw new Error(data?.message || 'Registration failed.');
   };
 
-  // Logout handler
   const logout = () => {
     setUser(null);
     setToken(null);
     localStorage.removeItem('synapse_user');
     localStorage.removeItem('synapse_token');
-  };
-
-  // Quick switch role utility (for instant evaluation across roles)
-  const switchDemoRole = (roleKey) => {
-    if (DEMO_ACCOUNTS[roleKey]) {
-      setUser(DEMO_ACCOUNTS[roleKey]);
-      setToken(`synapse_jwt_${roleKey}_${Date.now()}`);
-    }
   };
 
   return (
@@ -129,11 +88,10 @@ export const AuthProvider = ({ children }) => {
         user,
         role: user?.role || 'guest',
         token,
-        isAuthenticated: !!user,
+        isAuthenticated: !!user && !!token,
         login,
         register,
         logout,
-        switchDemoRole,
       }}
     >
       {children}

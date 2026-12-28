@@ -100,11 +100,11 @@ export default function RoomSelector({
               <div 
                 className="w-6 h-6 rounded-lg flex items-center justify-center p-0.5 border"
                 style={{ 
-                  backgroundColor: `${activeRoom?.accentColor || '#800000'}15`, 
-                  borderColor: `${activeRoom?.accentColor || '#800000'}40` 
+                  backgroundColor: `${activeRoom?.accentColor || '#1B4332'}15`, 
+                  borderColor: `${activeRoom?.accentColor || '#1B4332'}40` 
                 }}
               >
-                <ActiveIcon className="w-3.5 h-3.5" style={{ color: activeRoom?.accentColor || '#800000' }} />
+                <ActiveIcon className="w-3.5 h-3.5" style={{ color: activeRoom?.accentColor || '#1B4332' }} />
               </div>
               <div className="text-left">
                 <span className="font-extrabold text-slate-900">{activeRoom?.roomCode || 'Select Room'}</span>
@@ -138,17 +138,17 @@ export default function RoomSelector({
                         setDropdownOpen(false);
                       }}
                       className={`w-full text-left px-3.5 py-2.5 flex items-center space-x-3 transition-colors ${
-                        isSelected ? 'bg-maroon-50 text-maroon-900 font-bold' : 'hover:bg-slate-50 text-slate-700'
+                        isSelected ? 'bg-forest-50 text-forest-800 font-bold' : 'hover:bg-slate-50 text-slate-700'
                       }`}
                     >
                       <div 
                         className="w-7 h-7 rounded-lg flex items-center justify-center p-0.5 border shrink-0"
                         style={{ 
-                          backgroundColor: `${room.accentColor || '#800000'}15`, 
-                          borderColor: `${room.accentColor || '#800000'}40` 
+                          backgroundColor: `${room.accentColor || '#1B4332'}15`, 
+                          borderColor: `${room.accentColor || '#1B4332'}40` 
                         }}
                       >
-                        <Icon className="w-3.5 h-3.5" style={{ color: room.accentColor || '#800000' }} />
+                        <Icon className="w-3.5 h-3.5" style={{ color: room.accentColor || '#1B4332' }} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center space-x-2">
@@ -157,7 +157,7 @@ export default function RoomSelector({
                         </div>
                         <p className="text-xs text-slate-500 truncate mt-0.5">{room.name}</p>
                       </div>
-                      {isSelected && <Check className="w-4 h-4 text-maroon-700 shrink-0" />}
+                      {isSelected && <Check className="w-4 h-4 text-forest-700 shrink-0" />}
                     </button>
                   );
                 })}
@@ -206,7 +206,7 @@ export default function RoomSelector({
               onClick={() => setViewMode('3d')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 transition-all ${
                 viewMode === '3d'
-                  ? 'bg-white text-maroon-800 shadow-xs border border-slate-200'
+                  ? 'bg-white text-forest-700 shadow-xs border border-slate-200'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
               title="Full 3D Interactive Lab Twin"
@@ -219,7 +219,7 @@ export default function RoomSelector({
               onClick={() => setViewMode('2d')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center space-x-1.5 transition-all ${
                 viewMode === '2d'
-                  ? 'bg-white text-maroon-800 shadow-xs border border-slate-200'
+                  ? 'bg-white text-forest-700 shadow-xs border border-slate-200'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
               title="2D Floor Plan Overview"
@@ -235,7 +235,7 @@ export default function RoomSelector({
             onClick={() => setFilterDrawerOpen((prev) => !prev)}
             className={`p-2 rounded-xl border transition-all ${
               filterDrawerOpen || unallocatedOnly || statusFilter !== 'All' || searchQuery
-                ? 'bg-maroon-50 text-maroon-800 border-maroon-300'
+                ? 'bg-forest-50 text-forest-700 border-forest-300'
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
             title="Filter by status or search workstation"
@@ -262,7 +262,7 @@ export default function RoomSelector({
               className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs flex items-center space-x-1.5 transition-all shadow-xs hidden md:flex"
               title="Teacher Exam Override: Setup exam layout"
             >
-              <ShieldAlert className="w-3.5 h-3.5 text-maroon-700" />
+              <ShieldAlert className="w-3.5 h-3.5 text-forest-700" />
               <span>Exam Layout</span>
             </button>
           )}
@@ -323,7 +323,7 @@ export default function RoomSelector({
               placeholder="Search PC ID (e.g. Lab201-R01-C01-P1)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full sm:w-64 pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-maroon-600 font-mono"
+              className="w-full sm:w-64 pl-8 pr-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-forest-600 font-mono"
             />
           </div>
 

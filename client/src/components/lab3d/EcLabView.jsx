@@ -97,7 +97,7 @@ export default function EcLabView({ onSelectStation }) {
               </span>
             </div>
             <p className="text-sm text-slate-500 mt-0.5">
-              Layout: <strong className="text-slate-700">4 rows × 2 columns (8 Long Workbenches)</strong> with Electronic Equipment Tracking. Contains <strong className="text-maroon-750 font-bold">exactly 2 PCs</strong> (Bench 1 & Bench 8).
+              Layout: <strong className="text-slate-700">4 rows × 2 columns (8 Long Workbenches)</strong> with Electronic Equipment Tracking. Contains <strong className="text-forest-700 font-bold">exactly 2 PCs</strong> (Bench 1 & Bench 8).
             </p>
           </div>
         </div>
@@ -105,13 +105,13 @@ export default function EcLabView({ onSelectStation }) {
         {/* Global Component Totals */}
         <div className="flex items-center space-x-2 text-xs font-mono">
           <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold">
-            <span className="text-maroon-700 font-bold">32</span> Breadboards
+            <span className="text-forest-700 font-bold">32</span> Breadboards
           </div>
           <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold">
-            <span className="text-maroon-700 font-bold">16</span> Voltmeters
+            <span className="text-forest-700 font-bold">16</span> Voltmeters
           </div>
           <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-semibold">
-            <span className="text-maroon-700 font-bold">16</span> Ammeters
+            <span className="text-forest-700 font-bold">16</span> Ammeters
           </div>
         </div>
       </div>
@@ -124,7 +124,7 @@ export default function EcLabView({ onSelectStation }) {
           return (
             <div key={rowNum} className="space-y-3">
               <div className="flex items-center space-x-2 px-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-maroon-600" />
+                <span className="w-2.5 h-2.5 rounded-full bg-forest-600" />
                 <span className="font-mono text-xs font-bold uppercase tracking-wider text-slate-700">
                   Bench Row {rowNum} (Tables {(rowNum - 1) * 2 + 1} & {(rowNum - 1) * 2 + 2})
                 </span>
@@ -139,7 +139,7 @@ export default function EcLabView({ onSelectStation }) {
                       key={table.tableId}
                       className={`rounded-2xl p-6 border transition-all duration-200 ${
                         table.hasPc
-                          ? 'border-maroon-200 bg-white shadow-sm hover:border-maroon-300 hover:shadow'
+                          ? 'border-forest-200 bg-white shadow-sm hover:border-forest-300 hover:shadow'
                           : 'border-slate-200 bg-white shadow-sm hover:border-slate-300'
                       }`}
                     >
@@ -164,7 +164,7 @@ export default function EcLabView({ onSelectStation }) {
                               className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center space-x-1.5 transition-colors border border-slate-200"
                               title="Update electronic equipment quantities"
                             >
-                              <Edit3 className="w-3.5 h-3.5 text-maroon-700" />
+                              <Edit3 className="w-3.5 h-3.5 text-forest-700" />
                               <span>Edit Gear</span>
                             </button>
                           )}
@@ -261,7 +261,7 @@ export default function EcLabView({ onSelectStation }) {
                           className={`mt-3 p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between group ${
                             tablePc.status === 'Needs Repair'
                               ? 'bg-rose-50 border-rose-200 hover:border-rose-300'
-                              : 'bg-slate-50 border-slate-200 hover:border-maroon-300 hover:bg-white'
+                              : 'bg-slate-50 border-slate-200 hover:border-forest-300 hover:bg-white'
                           }`}
                         >
                           <div className="flex items-center space-x-3">
@@ -270,7 +270,7 @@ export default function EcLabView({ onSelectStation }) {
                             </div>
                             <div>
                               <div className="flex items-center space-x-2">
-                                <span className="font-mono font-bold text-sm text-slate-800 group-hover:text-maroon-700 transition-colors">
+                                <span className="font-mono font-bold text-sm text-slate-800 group-hover:text-forest-700 transition-colors">
                                   {tablePc.pcId} ({tablePc.displayId})
                                 </span>
                                 <StatusBadge status={tablePc.status} size="xs" />
@@ -283,7 +283,7 @@ export default function EcLabView({ onSelectStation }) {
 
                           <div className="text-right">
                             {tablePc.allocatedTo?.tag ? (
-                              <span className="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-maroon-50 text-maroon-800 border border-maroon-200">
+                              <span className="px-2 py-0.5 rounded-md font-mono text-xs font-bold bg-forest-50 text-forest-800 border border-forest-200">
                                 🪑 [{tablePc.allocatedTo.tag}]
                               </span>
                             ) : (
@@ -327,7 +327,7 @@ export default function EcLabView({ onSelectStation }) {
                   min="0"
                   value={editBreadboards}
                   onChange={(e) => setEditBreadboards(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-maroon-600/20"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-forest-600/20"
                 />
               </div>
 
@@ -338,7 +338,7 @@ export default function EcLabView({ onSelectStation }) {
                   min="0"
                   value={editResistorKits}
                   onChange={(e) => setEditResistorKits(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-maroon-600/20"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-forest-600/20"
                 />
               </div>
 
@@ -349,7 +349,7 @@ export default function EcLabView({ onSelectStation }) {
                   min="0"
                   value={editVoltageMeters}
                   onChange={(e) => setEditVoltageMeters(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-maroon-600/20"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-forest-600/20"
                 />
               </div>
 
@@ -360,7 +360,7 @@ export default function EcLabView({ onSelectStation }) {
                   min="0"
                   value={editAmmeters}
                   onChange={(e) => setEditAmmeters(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-maroon-600/20"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-forest-600/20"
                 />
               </div>
 
@@ -371,7 +371,7 @@ export default function EcLabView({ onSelectStation }) {
                   min="0"
                   value={editMultimeters}
                   onChange={(e) => setEditMultimeters(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-maroon-600/20"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-forest-600/20"
                 />
               </div>
 
@@ -382,7 +382,7 @@ export default function EcLabView({ onSelectStation }) {
                   min="0"
                   value={editOscilloscopes}
                   onChange={(e) => setEditOscilloscopes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-maroon-600/20"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 font-mono focus:outline-none focus:ring-2 focus:ring-forest-600/20"
                 />
               </div>
             </div>
@@ -394,7 +394,7 @@ export default function EcLabView({ onSelectStation }) {
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 placeholder="e.g. Lead calibration checked on 2026-10-25"
-                className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-800 resize-none focus:outline-none focus:ring-2 focus:ring-maroon-600/20"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs text-slate-800 resize-none focus:outline-none focus:ring-2 focus:ring-forest-600/20"
               />
             </div>
 
@@ -408,7 +408,7 @@ export default function EcLabView({ onSelectStation }) {
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-maroon-700 hover:bg-maroon-800 text-white text-xs font-bold shadow-sm"
+                className="px-5 py-2 rounded-full bg-[#1B4332] hover:bg-[#2D4A3E] text-white text-xs font-bold shadow-sm"
               >
                 Save Equipment Setup
               </button>
