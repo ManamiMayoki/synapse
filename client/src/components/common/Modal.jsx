@@ -28,10 +28,10 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
       {/* Modal Dialog Card */}
       <div
-        className={`relative w-full ${maxWidth} bg-white rounded-2xl border border-slate-200 shadow-2xl z-10 overflow-hidden animate-in zoom-in-95 duration-200`}
+        className={`relative w-full ${maxWidth} bg-white rounded-[20px] border border-[#E2E8E5] shadow-2xl z-10 overflow-hidden animate-in zoom-in-95 duration-200`}
       >
         {/* Header accent strip */}
-        <div className="h-1 w-full bg-gradient-to-r from-maroon-700 via-gold-500 to-maroon-700"></div>
+        <div className="h-1 w-full bg-gradient-to-r from-[#1B4332] via-[#40916C] to-[#1B4332]"></div>
 
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">

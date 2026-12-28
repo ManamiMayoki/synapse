@@ -85,7 +85,7 @@ export default function ComputerLabGrid({ onSelectStation }) {
           <span className="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 font-semibold">
             4 PCs Per Slot
           </span>
-          <span className="px-3 py-1.5 rounded-lg bg-maroon-50 border border-maroon-200 text-maroon-800 font-bold">
+          <span className="px-3 py-1.5 rounded-lg bg-forest-50 border border-forest-200 text-forest-800 font-bold">
             128 PCs Total
           </span>
         </div>
@@ -99,7 +99,7 @@ export default function ComputerLabGrid({ onSelectStation }) {
             {/* Row Number Marker */}
             <div className="flex items-center justify-between px-2 text-sm font-mono">
               <span className="font-bold text-slate-700 tracking-wider uppercase flex items-center space-x-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-maroon-600" />
+                <span className="w-2.5 h-2.5 rounded-full bg-forest-600" />
                 <span>Row {rowNum} (Slots {rowNum}-1 to {rowNum}-4)</span>
               </span>
               <span className="text-xs text-slate-500">16 PCs in Row {rowNum}</span>
@@ -149,12 +149,12 @@ export default function ComputerLabGrid({ onSelectStation }) {
                                 ? 'bg-emerald-50 border-emerald-300 hover:border-emerald-400'
                                 : pc.status === 'Fixed'
                                 ? 'bg-blue-50 border-blue-200 hover:border-blue-300'
-                                : 'bg-slate-50 border-slate-200 hover:border-maroon-300 hover:bg-white'
+                                : 'bg-slate-50 border-slate-200 hover:border-forest-300 hover:bg-white'
                             }`}
                           >
                             {/* Top Line: PC index & Status Dot */}
                             <div className="flex items-center justify-between mb-1.5">
-                              <span className="font-mono text-sm font-bold text-slate-800 group-hover:text-maroon-700 transition-colors">
+                              <span className="font-mono text-sm font-bold text-slate-800 group-hover:text-forest-700 transition-colors">
                                 PC-{pc.pcIndex}
                               </span>
                               <span
@@ -172,7 +172,7 @@ export default function ComputerLabGrid({ onSelectStation }) {
                             {/* Seating Allocation Tag */}
                             <div className="min-h-[24px] flex items-center mb-1.5">
                               {isAllocated ? (
-                                <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-maroon-50 text-maroon-800 border border-maroon-200 truncate max-w-full">
+                                <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-forest-50 text-forest-800 border border-forest-200 truncate max-w-full">
                                   🪑 {pc.allocatedTo.tag}
                                 </span>
                               ) : (
@@ -214,7 +214,7 @@ export default function ComputerLabGrid({ onSelectStation }) {
         <span>SOUTH ENTRANCE & WALKWAY AISLE • ALL WORKSTATIONS NETWORK TERMINATED</span>
         <div className="flex items-center space-x-2">
           <span className="font-bold text-slate-700">CAMPUS CORRIDOR EXIT</span>
-          <span className="w-2.5 h-2.5 rounded-full bg-maroon-600" />
+          <span className="w-2.5 h-2.5 rounded-full bg-forest-600" />
         </div>
       </div>
 
