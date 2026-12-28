@@ -14,13 +14,15 @@ import {
   Check, 
   Box,
   LayoutGrid,
-  Filter
+  Filter,
+  Crosshair
 } from 'lucide-react';
 import { useLabData, DEPARTMENT_ROOMS } from '../../context/LabDataContext';
 import { useAuth } from '../../context/AuthContext';
 
 export default function RoomSelector({
   onOpenTeacherExamModal,
+  onFindFreePc = () => {},
   viewMode = '3d',
   setViewMode = () => {},
 }) {
@@ -239,6 +241,17 @@ export default function RoomSelector({
             title="Filter by status or search workstation"
           >
             <Filter className="w-4 h-4" />
+          </button>
+
+          {/* One-click helper: jump to a vacant, working PC (all roles) */}
+          <button
+            type="button"
+            onClick={onFindFreePc}
+            className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs flex items-center space-x-1.5 transition-all shadow-xs hidden md:flex"
+            title="Find a vacant Working PC in this room (no claiming needed)"
+          >
+            <Crosshair className="w-3.5 h-3.5" />
+            <span>Find Free PC</span>
           </button>
 
           {/* Teacher Exam Override Button (Staff/Admin) */}
