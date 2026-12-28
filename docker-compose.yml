@@ -32,7 +32,7 @@ services:
       MONGO_URI: mongodb://mongodb:27017/synapse_db
       JWT_SECRET: synapse_dev_jwt_secret_key_2026
       JWT_EXPIRES_IN: 7d
-      CLIENT_URL: http://localhost:5173
+      CLIENT_URL: http://maorii.me
     depends_on:
       mongodb:
         condition: service_healthy
@@ -46,7 +46,7 @@ services:
     container_name: synapse-frontend
     restart: unless-stopped
     ports:
-      - "5173:80"
+      - "80:80"
     depends_on:
       - backend
     networks:
