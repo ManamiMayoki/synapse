@@ -23,7 +23,7 @@
 - **Lab-01:** Git/GitHub version control workflow & Linux/Docker server setup with automated GitHub Actions CI/CD pipelines.
 - **Lab-02:** API integration testing using Postman, Newman CLI execution, and Apache JMeter load testing.
 - **Lab-03:** MVC backend architecture with complete CRUD operations for inventory and equipment.
-- **Lab-05:** Secure user registration, login, JWT middleware protection, and RBAC implementation.
+- **Lab-05:** Secure users registration, login, JWT middleware protection, and RBAC implementation.
 - **Lab-06:** Production security hardening (HTTPS configuration, rate limiting, Helmet security headers, CORS policies, and input sanitization).
 
 ## Repository Structure
@@ -115,7 +115,7 @@ npm run dev
 # Vite dev server will run at http://localhost:5173
 ```
 
-### 4. Running with Docker Compose (Recommended for Lab-01)
+### 4. Running with Docker Compose ( for Lab-01)
 
 To run the complete stack including MongoDB, Backend, and Frontend:
 
