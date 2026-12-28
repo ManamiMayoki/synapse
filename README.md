@@ -4,11 +4,13 @@
 
 ## Key Features
 
-* **3D Interactive Lab Environment:** Built with **Three.js**, **React Three Fiber**, and **GSAP** to let students visually explore lab layouts and click workstations/devices to report issues or check out gear.
-* **Smart Hardware Inventory (Lab Checkout):** QR/barcode-enabled tracking for expensive components (Arduino boards, sensors, routers) with automated due-date auditing.
-* **PC Maintenance Ticketing:** Instant issue reporting tied directly to specific lab stations (Hardware, Software, or Network failures).
-* **AI-Powered Predictive Maintenance:** Analyzes historical ticket logs to flag high-risk hardware prone to future failure.
-* **Role-Based Access Control (RBAC):** Secure separation of duties for Students, Lab Assistants, and Administrators.
+* **3D Interactive Lab Environment:** Built with **Three.js**, **React Three Fiber**, and **GSAP** to let students visually explore lab layouts, find a vacant Working PC in one click, inspect hardware specs, and report issues.
+* **Live PC Status Map:** Workstations are tagged `Working`, `Needs Repair`, or `Fixed`. Only staff/teachers/admins can change status, so students can trust the colors before walking to a lab. Students normally just sit at any free Working PC — **no mandatory seat claiming**.
+* **Teacher Exam Seating:** Staff/Admin can run randomized exam seating (skipping broken PCs), manual allocation, or reset a room's seating. Students can vacate their own assigned seat from their dashboard.
+* **Smart Hardware Inventory (Lab Checkout):** Browse lab gear, generate printable QR asset tags, borrow items with due dates, and simulate QR checkout/returns from the Staff console. *(Camera-based QR scanning and shared DB loan storage are demo/simulation for now; checkouts are stored in browser localStorage.)*
+* **PC Maintenance Ticketing:** Issue reporting tied directly to specific lab stations with diagnostic notes and status tracking via the Tickets Queue.
+* **Predictive Maintenance Dashboard:** Admin analytics view with sample failure-risk alerts for high-risk hardware. *(Illustrative dashboard data, not a trained ML model.)*
+* **Role-Based Access Control (RBAC):** Secure separation of duties for Students, Teachers, Lab Assistants, and Administrators.
 
 ## Tech Stack
 
@@ -16,7 +18,7 @@
 * **Backend:** Node.js, Express.js (Strict MVC Architecture)
 * **Database:** MongoDB & Mongoose ODM
 * **Security & Auth:** JSON Web Tokens (JWT), bcrypt, Helmet, Express Rate Limit, Input Sanitization
-* **DevOps & Testing:** Docker, Docker Compose, GitHub Actions (CI/CD), Postman, Newman (CLI), Apache JMeter
+* **DevOps & Testing:** Docker, Docker Compose, GitHub Actions (CI/CD). Postman/Newman/JMeter workflows are referenced for Lab-02 coursework.
 
 ## Project Architecture & Milestones (Lab Requirements)
 
@@ -135,20 +137,19 @@ docker compose down
 ##  Testing & CI/CD (Lab-01 & Lab-02)
 
 * **Continuous Integration:** GitHub Actions automatically tests linting, builds, and runs server tests on push and pull requests to `development` and `release`.
-* **API Integration Testing:**
+* **API Integration Testing (Lab-02 workflow):** A Postman collection can be executed with Newman against the endpoints listed at `http://localhost:5000/api`, e.g.:
   ```bash
-  # Execute automated Postman collection via Newman
-  newman run server/tests/synapse_postman_collection.json -e server/tests/synapse_env.json
+  newman run <collection.json> -e <environment.json>
   ```
-* **Load Testing:** JMeter test plans located in `server/tests/load/` for benchmarking API throughput under concurrent lab station requests.
+  *(Collection/environment JSON and JMeter `.jmx` plans are not bundled in this repo; they are maintained as part of the Lab-02 coursework deliverables.)*
 
 ##  Roles & Permissions (RBAC)
 
 | Role | Permissions |
 | :--- | :--- |
-| **Student** | View 3D lab layout, inspect PC status, submit failure tickets, request hardware checkout. |
-| **Lab Assistant** | Approve/return gear checkouts, update ticket statuses, update workstation availability. |
-| **Admin** | Full system control, user & role management, hardware inventory CRUD, predictive AI maintenance metrics. |
+| **Student** | View 3D lab layout, find a free Working PC, inspect specs, submit issue reports, borrow hardware. |
+| **Teacher / Lab Assistant** | Update workstation health & ticket statuses, manage exam seating, approve/return gear checkouts, edit inventory. |
+| **Admin** | Full system control, user & role management, hardware inventory CRUD, analytics & predictive risk dashboard. |
 
 ##  License
 This project is developed for Academic CSE Department Lab coursework. All rights reserved.

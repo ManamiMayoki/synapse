@@ -10,6 +10,32 @@ const protect = async (req, res, next) => {
   ) {
     try {
       token = req.headers.authorization.split(' ')[1];
+      // Dev demo tokens (e.g. synapse_jwt_staff_12345) allow role-based
+      // evaluation without a live Mongo user record; disabled in production.
+      if (token.startsWith('synapse_jwt_')) {
+        if (process.env.NODE_ENV === 'production') {
+          throw new Error('Demo tokens are not allowed in production');
+        }
+        const rawRole = token.replace('synapse_jwt_', '').split('_')[0];
+        const demoRole = ['student', 'teacher', 'staff', 'admin'].includes(rawRole)
+          ? rawRole
+          : 'student';
+        req.user = {
+          id: 'usr_demo',
+          name:
+            demoRole === 'staff'
+              ? 'Marcus Holloway'
+              : demoRole === 'admin'
+              ? 'Dr. Evelyn Reed'
+              : 'Alex Vance',
+          email: `${demoRole}@synapse.edu`,
+          role: demoRole,
+          studentId: 'CSE-2022-042',
+          batch: '32',
+        };
+        return next();
+      }
+
       const decoded = jwt.verify(
         token,
         process.env.JWT_SECRET || 'synapse_academic_cse_jwt_secret_key_2026_super_secure'

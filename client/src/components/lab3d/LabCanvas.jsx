@@ -13,11 +13,39 @@ import ComputerLabGrid from './ComputerLabGrid';
 import { TeacherExamModal } from './SeatingModals';
 import Modal from '../common/Modal';
 import { useLabData } from '../../context/LabDataContext';
+import { useToast } from '../../context/ToastContext';
 import { 
   Plus, 
   Minus,
   RotateCcw
 } from 'lucide-react';
+
+// Shared 3D position calculation for computer-lab workstations (8 rows x 4 pods x 4 PCs)
+function getStationPosition(ws, isEcLab) {
+  if (isEcLab || !ws) return null;
+  const spacingX = 5.2;
+  const spacingZ = 4.0;
+  const r = ws.slotRow || 1;
+  const c = ws.slotCol || 1;
+  const p = ws.pcIndex || 1;
+
+  // Central walkway aisle separating Column 2 and Column 3
+  const aisleOffsetX = c <= 2 ? -1.3 : 1.3;
+  const podCenterX = (c - 2.5) * spacingX + aisleOffsetX;
+  const podCenterZ = (r - 4.5) * spacingZ;
+
+  const offsets = {
+    1: [-1.05, -0.58, 0],
+    2: [1.05, -0.58, 0],
+    3: [-1.05, 0.58, Math.PI],
+    4: [1.05, 0.58, Math.PI],
+  };
+  const [pcOffsetX, pcOffsetZ, rotY] = offsets[p] || offsets[1];
+  return {
+    position: [podCenterX + pcOffsetX, 0, podCenterZ + pcOffsetZ],
+    rotation: [0, rotY, 0],
+  };
+}
 
 // Smooth GSAP Camera Controller
 function CameraController({ targetPosition, targetLookAt, controlsRef }) {
@@ -103,47 +131,10 @@ function Scene({
       return list;
     }
 
-    const spacingX = 5.2;
-    const spacingZ = 4.0;
-
     return list.map((ws) => {
       if (!ws) return {};
-      const r = ws.slotRow || 1;
-      const c = ws.slotCol || 1;
-      const p = ws.pcIndex || 1;
-
-      // Central walkway aisle separating Column 2 and Column 3
-      const aisleOffsetX = c <= 2 ? -1.3 : 1.3;
-      const podCenterX = (c - 2.5) * spacingX + aisleOffsetX;
-      const podCenterZ = (r - 4.5) * spacingZ;
-
-      let pcOffsetX = -1.05;
-      let pcOffsetZ = -0.58;
-      let rotY = 0;
-
-      if (p === 1) {
-        pcOffsetX = -1.05;
-        pcOffsetZ = -0.58;
-        rotY = 0;
-      } else if (p === 2) {
-        pcOffsetX = 1.05;
-        pcOffsetZ = -0.58;
-        rotY = 0;
-      } else if (p === 3) {
-        pcOffsetX = -1.05;
-        pcOffsetZ = 0.58;
-        rotY = Math.PI;
-      } else {
-        pcOffsetX = 1.05;
-        pcOffsetZ = 0.58;
-        rotY = Math.PI;
-      }
-
-      return {
-        ...ws,
-        position: [podCenterX + pcOffsetX, 0, podCenterZ + pcOffsetZ],
-        rotation: [0, rotY, 0],
-      };
+      const computed = getStationPosition(ws, isEcLab);
+      return computed ? { ...ws, ...computed } : ws;
     });
   }, [workstations, isEcLab]);
 
@@ -347,11 +338,15 @@ export default function LabCanvas() {
     selectedStation,
     setSelectedStationId,
     unallocatedOnly,
+    setUnallocatedOnly,
     statusFilter,
+    setStatusFilter,
     searchQuery,
+    setSearchQuery,
     loading,
     updateTableEquipment,
   } = useLabData();
+  const { addToast } = useToast();
 
   // View Mode: '3d' (Default Full-Page 3D Lab Twin) vs '2d' (Tactical Floor Plan)
   const [viewMode, setViewMode] = useState('3d');
@@ -443,6 +438,45 @@ export default function LabCanvas() {
     }
   };
 
+  // One-click "Find Free PC": locate a vacant, healthy workstation in the active room
+  // (informational only — no claiming required; students simply walk over and sit).
+  const handleFindFreePc = () => {
+    const free = (workstations || []).find(
+      (ws) =>
+        ws &&
+        ws.pcId &&
+        (ws.status === 'Working' || ws.status === 'Fixed') &&
+        !ws.allocatedTo?.tag
+    );
+
+    if (!free) {
+      addToast('No vacant Working PCs found in this room right now.', 'warning', 'No Free PC');
+      return;
+    }
+
+    // Clear active filters so the chosen station is guaranteed visible
+    setStatusFilter('All');
+    setUnallocatedOnly(false);
+    setSearchQuery('');
+    setSelectedStationId(free.pcId);
+
+    const computed = getStationPosition(free, activeRoomId === 'lab_101');
+    if (computed) {
+      const [x, y, z] = computed.position;
+      setCameraTarget({
+        position: [x, y + 3.0, z + 4.0],
+        lookAt: [x, y + 0.9, z],
+      });
+    }
+
+    const gpu = free.specs?.gpu || 'Standard lab PC';
+    addToast(
+      `${free.pcId} is vacant & Working (${gpu}). Walk over and use it — no claim needed.`,
+      'success',
+      'Free Working PC'
+    );
+  };
+
   const handleOpenBenchEdit = (table) => {
     setSelectedBenchForEdit(table);
     const eq = table.equipment || {};
@@ -478,6 +512,7 @@ export default function LabCanvas() {
       {/* 1. Floating Light HUD Toolbar (Room Selector, View Mode Toggle) */}
       <RoomSelector
         onOpenTeacherExamModal={() => setTeacherExamModalOpen(true)}
+        onFindFreePc={handleFindFreePc}
         viewMode={viewMode}
         setViewMode={setViewMode}
       />
