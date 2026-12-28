@@ -32,7 +32,7 @@ services:
       MONGO_URI: mongodb://mongodb:27017/synapse_db
       JWT_SECRET: synapse_dev_jwt_secret_key_2026
       JWT_EXPIRES_IN: 7d
-      CLIENT_URL: http://maorii.me
+      CLIENT_URL: https://maorii.me
     depends_on:
       mongodb:
         condition: service_healthy
