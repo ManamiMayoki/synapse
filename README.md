@@ -309,12 +309,15 @@ Run the DB-free security test suite from `server/`:
 ```bash
 npm test
 ```
-`server/test/security.test.js` verifies Helmet + rate-limit headers, allowed vs. blocked CORS origins, the 10-attempt auth limiter (`400` × 10 → `429` on the 11th), and operator/dotted-key stripping by `sanitizeInput`.
+`server/test/security.test.js` verifies Helmet + rate-limit headers, allowed vs. blocked CORS origins, the 10-attempt auth limiter (`400` × 10 → `429` on the 11th), and operator/dotted-key stripping by `sanitizeInput`. `server/test/rbac.test.js` locks in RBAC/role-assignment protections (forced `student` registration, admin-only role PATCH, self/last-admin guards, route-level `protect`/`authorize` checks), and `server/test/audit.test.js` covers the admin-only audit API and fail-open audit writer.
 
 Other baseline controls:
 - **JWT Authentication & RBAC:** `server/src/middleware/authMiddleware.js` verifies Bearer JWT signatures and enforces `authorize(...)` roles; synthetic `synapse_jwt_` dev tokens are rejected when `NODE_ENV=production`.
 - **Password Hashing:** `bcrypt` (`genSalt(10)`) via the pre-save hook in `server/src/models/User.js`.
-- **Database Isolation & Secrets:** Containers communicate over the isolated `synapse-network` bridge, MongoDB port `27017` stays closed in the Azure NSG, and `JWT_SECRET` / `CORS_ALLOWED_ORIGINS` / `CLIENT_URL` are supplied via environment variables.
+- **Database Isolation & Secrets:** Containers communicate over the isolated `synapse-network` bridge, MongoDB port `27017` is **not published** to the host, root credentials are required via `MONGO_ROOT_USERNAME` / `MONGO_ROOT_PASSWORD` (`authSource=admin`), and `JWT_SECRET` / `CORS_ALLOWED_ORIGINS` / `CLIENT_URL` are supplied via environment variables.
+
+### 7. Activity Audit Log
+`server/src/models/AuditLog.js` + `server/src/middleware/auditLog.js` record who did what and when — role changes (`role.changed`), self-registrations, seat claims/vacates, exam allocations/resets, ticket status/note updates, and inventory changes. Writes are **fail-open** so a logging failure never breaks the primary operation. `GET /api/audit` (`server/src/routes/auditRoutes.js`) is **admin-only** and capped at 200 entries; the Admin Dashboard displays the latest 100 entries in its **Audit Log** tab.
 
 ---
 
