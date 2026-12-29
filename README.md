@@ -143,16 +143,28 @@ The frontend Nginx container serves on port `80` (`http://localhost`) and proxie
    - Provision an Ubuntu VM on Microsoft Azure and allow inbound HTTP (`80`) and SSH (`22`) in the Azure Network Security Group (keep MongoDB `27017` closed to the public internet).
    - Install Docker Engine and Docker Compose plugin.
 
-2. **Deploy Containers on Port `80`**
+2. **Configure VM Secrets & Deploy Containers on Port `80`**
    ```bash
    git clone https://github.com/ManamiMayoki/synapse.git ~/apps/synapse
    cd ~/apps/synapse
    git checkout production
    git pull origin production
+
+   # Create a private .env on the VM (never commit it) with strong generated secrets:
+   cat > .env <<EOF
+   JWT_SECRET=$(openssl rand -hex 32)
+   MONGO_ROOT_USERNAME=synapse_admin
+   MONGO_ROOT_PASSWORD=$(openssl rand -hex 24)
+   SEED_ADMIN_PASSWORD=<strong-admin-password>
+   SEED_STAFF_PASSWORD=<strong-staff-password>
+   EOF
+   chmod 600 .env
+
    docker compose up -d --build
    docker compose ps
    ```
-   - `docker-compose.yml` binds `synapse-frontend` (Nginx) to `0.0.0.0:80->80/tcp` and configures `CLIENT_URL=https://maorii.me` on `synapse-backend` for CORS.
+   - `docker-compose.yml` requires `JWT_SECRET` (no hardcoded fallback), enables MongoDB root authentication (`MONGO_URI` uses `authSource=admin`), and **does not publish port `27017`** to the host — MongoDB is reachable only inside `synapse-network`. Docker Compose fails fast if any required variable is missing.
+   - `docker-compose.yml` binds `synapse-frontend` (Nginx) to `0.0.0.0:80->80/tcp` and configures `CLIENT_URL=https://maorii.me` / `CORS_ALLOWED_ORIGINS=https://maorii.me` on `synapse-backend` for CORS.
 
 3. **Cloudflare DNS & Free SSL**
    - Point the `A` record for `maorii.me` to the Azure VM public IP with Cloudflare Proxy enabled (**Proxied / Orange Cloud**).
@@ -309,7 +321,7 @@ Run the DB-free security test suite from `server/`:
 ```bash
 npm test
 ```
-`server/test/security.test.js` verifies Helmet + rate-limit headers, allowed vs. blocked CORS origins, the 10-attempt auth limiter (`400` × 10 → `429` on the 11th), and operator/dotted-key stripping by `sanitizeInput`.
+`server/test/security.test.js` verifies Helmet + rate-limit headers, allowed vs. blocked CORS origins, the 10-attempt auth limiter (`400` × 10 → `429` on the 11th), and operator/dotted-key stripping by `sanitizeInput`. `server/test/rbac.test.js` covers RBAC and role-assignment protections: `authorize`, `protect` (missing/invalid/production demo tokens), forced `student` role on registration, admin-only role PATCH (with self-change and last-admin guards), and `protect`/`authorize` presence on all privileged mutating routes.
 
 Other baseline controls:
 - **JWT Authentication & RBAC:** `server/src/middleware/authMiddleware.js` verifies Bearer JWT signatures and enforces `authorize(...)` roles; synthetic `synapse_jwt_` dev tokens are rejected when `NODE_ENV=production`.

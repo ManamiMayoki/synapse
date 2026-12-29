@@ -3,10 +3,11 @@ services:
     image: mongo:6.0
     container_name: synapse-mongodb
     restart: unless-stopped
-    ports:
-      - "27017:27017"
+    # No host port binding: MongoDB is reachable only inside synapse-network.
     environment:
       MONGO_INITDB_DATABASE: synapse_db
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Set MONGO_ROOT_USERNAME in the VM environment}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in the VM environment}
     volumes:
       - synapse_mongo_data:/data/db
     networks:
@@ -29,8 +30,8 @@ services:
     environment:
       PORT: 5000
       NODE_ENV: production
-      MONGO_URI: mongodb://mongodb:27017/synapse_db
-      JWT_SECRET: synapse_dev_jwt_secret_key_2026
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/synapse_db?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the VM environment}
       JWT_EXPIRES_IN: 7d
       CLIENT_URL: https://maorii.me
       CORS_ALLOWED_ORIGINS: https://maorii.me
