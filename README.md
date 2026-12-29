@@ -309,7 +309,7 @@ Run the DB-free security test suite from `server/`:
 ```bash
 npm test
 ```
-`server/test/security.test.js` verifies Helmet + rate-limit headers, allowed vs. blocked CORS origins, the 10-attempt auth limiter (`400` × 10 → `429` on the 11th), and operator/dotted-key stripping by `sanitizeInput`.
+`server/test/security.test.js` verifies Helmet + rate-limit headers, allowed vs. blocked CORS origins, the 10-attempt auth limiter (`400` × 10 → `429` on the 11th), and operator/dotted-key stripping by `sanitizeInput`. `server/test/rbac.test.js` covers RBAC and role-assignment protections: `authorize`, `protect` (missing/invalid/production demo tokens), forced `student` role on registration, admin-only role PATCH (with self-change and last-admin guards), and `protect`/`authorize` presence on all privileged mutating routes.
 
 Other baseline controls:
 - **JWT Authentication & RBAC:** `server/src/middleware/authMiddleware.js` verifies Bearer JWT signatures and enforces `authorize(...)` roles; synthetic `synapse_jwt_` dev tokens are rejected when `NODE_ENV=production`.
