@@ -67,6 +67,45 @@ export const DEPARTMENT_ROOMS = [
   },
 ];
 
+// Consistent TCK-#### ticket numbers across local and backend-sourced tickets.
+// Backend diagnostic notes carry raw Mongo ObjectIds; map them to stable readable codes.
+const hashString = (value) => {
+  const text = String(value);
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+};
+
+const isTicketCode = (id) => /^TCK-\d{4}$/.test(id || '');
+
+const makeTicketCode = (sourceId, usedCodes) => {
+  let num = 1000 + (hashString(sourceId) % 9000);
+  let code = `TCK-${num}`;
+  while (usedCodes.has(code)) {
+    num = num >= 9999 ? 1000 : num + 1;
+    code = `TCK-${num}`;
+  }
+  usedCodes.add(code);
+  return code;
+};
+
+const normalizeTickets = (list) => {
+  const usedCodes = new Set();
+  return (Array.isArray(list) ? list : []).map((ticket) => {
+    if (isTicketCode(ticket.id) && !usedCodes.has(ticket.id)) {
+      usedCodes.add(ticket.id);
+      return ticket;
+    }
+    return {
+      ...ticket,
+      sourceId: ticket.sourceId || ticket.id,
+      id: makeTicketCode(ticket.sourceId || ticket.id || ticket.title || 'ticket', usedCodes),
+    };
+  });
+};
+
 // Fallback Incident Tickets
 const INITIAL_TICKETS = [
   {
@@ -262,7 +301,7 @@ export const LabDataProvider = ({ children }) => {
   // General Lab Hardware Checkouts & Tickets state
   const [tickets, setTickets] = useState(() => {
     const saved = localStorage.getItem('synapse_tickets');
-    return saved ? JSON.parse(saved) : INITIAL_TICKETS;
+    return saved ? normalizeTickets(JSON.parse(saved)) : INITIAL_TICKETS;
   });
 
   const [inventory, setInventory] = useState(() => {
@@ -339,9 +378,9 @@ export const LabDataProvider = ({ children }) => {
     try {
       const res = await api.get('/tickets');
       if (res.data?.success && Array.isArray(res.data.tickets)) {
-        // Map backend tickets to frontend format if necessary
+        // Map backend diagnostic notes to the same TCK-#### format as local tickets
         const mapped = res.data.tickets.map((t) => ({
-          id: t.id || t._id,
+          sourceId: String(t.id || t._id || ''),
           workstationId: t.pcId || t.workstationId || 'General',
           category: t.category || 'Hardware',
           title: t.title || 'Workstation Incident',
@@ -355,11 +394,16 @@ export const LabDataProvider = ({ children }) => {
         }));
         if (mapped.length > 0) {
           setTickets((prev) => {
-            const combined = [...mapped];
-            prev.forEach((p) => {
-              if (!combined.some((c) => c.id === p.id)) combined.push(p);
+            const normalizedPrev = normalizeTickets(prev);
+            const usedCodes = new Set(normalizedPrev.map((t) => t.id).filter(isTicketCode));
+            const seenSources = new Set(normalizedPrev.map((t) => t.sourceId || t.id));
+            const additions = [];
+            mapped.forEach((t) => {
+              if (!t.sourceId || seenSources.has(t.sourceId)) return;
+              seenSources.add(t.sourceId);
+              additions.push({ ...t, id: makeTicketCode(t.sourceId, usedCodes) });
             });
-            return combined;
+            return [...additions, ...normalizedPrev];
           });
         }
       }
@@ -649,8 +693,13 @@ export const LabDataProvider = ({ children }) => {
 
   // 12. Create a new maintenance ticket
   const createTicket = (ticketData) => {
+    const nextNumber =
+      tickets.reduce((max, t) => {
+        const match = /^TCK-(\d{4})$/.exec(t.id || '');
+        return match ? Math.max(max, Number(match[1])) : max;
+      }, 1000) + 1;
     const newTicket = {
-      id: `TCK-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: `TCK-${nextNumber}`,
       workstationId: ticketData.workstationId || 'General',
       category: ticketData.category || 'Hardware',
       title: ticketData.title,
