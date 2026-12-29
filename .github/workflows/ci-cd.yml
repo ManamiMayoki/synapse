@@ -80,6 +80,11 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Validate Docker Compose Configuration
+        # CI-only placeholders: production/deployment requires real secrets in the VM .env
+        env:
+          JWT_SECRET: ci_validation_only_secret
+          MONGO_ROOT_USERNAME: ci_validation_user
+          MONGO_ROOT_PASSWORD: ci_validation_password
         run: docker compose config
 
       - name: Build Server Docker Image

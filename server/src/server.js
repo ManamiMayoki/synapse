@@ -8,16 +8,44 @@ const connectDB = require('./config/db');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust the two upstream proxy hops (Cloudflare edge + Nginx container) so
+// rate limiters see the real visitor IP instead of a shared proxy IP.
+app.set('trust proxy', 2);
+
 // Security Middleware (Lab-06)
 app.use(helmet());
+
+// Restricted CORS origin whitelist from env (comma-separated), plus localhost
+// dev origins outside production. Requests from any other origin get no ACAO header.
+const configuredOrigins = (
+  process.env.CORS_ALLOWED_ORIGINS ||
+  process.env.CLIENT_URL ||
+  'http://localhost:5173'
+)
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const devOrigins =
+  process.env.NODE_ENV === 'production'
+    ? []
+    : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
+const allowedOrigins = [...new Set([...configuredOrigins, ...devOrigins])];
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(null, false);
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 
-// Rate Limiter
+// Rate Limiter: all API routes
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // limit each IP to 100 requests per windowMs
@@ -33,6 +61,10 @@ app.use('/api', limiter);
 // Body Parsers
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
+
+// Strip MongoDB operator ($ne, $gt, ...) and dotted keys from all user input
+const sanitizeInput = require('./middleware/sanitizeInput');
+app.use(sanitizeInput);
 
 // Import MVC Route Handlers
 const authRoutes = require('./routes/authRoutes');

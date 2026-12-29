@@ -143,16 +143,28 @@ The frontend Nginx container serves on port `80` (`http://localhost`) and proxie
    - Provision an Ubuntu VM on Microsoft Azure and allow inbound HTTP (`80`) and SSH (`22`) in the Azure Network Security Group (keep MongoDB `27017` closed to the public internet).
    - Install Docker Engine and Docker Compose plugin.
 
-2. **Deploy Containers on Port `80`**
+2. **Configure VM Secrets & Deploy Containers on Port `80`**
    ```bash
    git clone https://github.com/ManamiMayoki/synapse.git ~/apps/synapse
    cd ~/apps/synapse
    git checkout production
    git pull origin production
+
+   # Create a private .env on the VM (never commit it) with strong generated secrets:
+   cat > .env <<EOF
+   JWT_SECRET=$(openssl rand -hex 32)
+   MONGO_ROOT_USERNAME=synapse_admin
+   MONGO_ROOT_PASSWORD=$(openssl rand -hex 24)
+   SEED_ADMIN_PASSWORD=<strong-admin-password>
+   SEED_STAFF_PASSWORD=<strong-staff-password>
+   EOF
+   chmod 600 .env
+
    docker compose up -d --build
    docker compose ps
    ```
-   - `docker-compose.yml` binds `synapse-frontend` (Nginx) to `0.0.0.0:80->80/tcp` and configures `CLIENT_URL=https://maorii.me` on `synapse-backend` for CORS.
+   - `docker-compose.yml` requires `JWT_SECRET` (no hardcoded fallback), enables MongoDB root authentication (`MONGO_URI` uses `authSource=admin`), and **does not publish port `27017`** to the host — MongoDB is reachable only inside `synapse-network`. Docker Compose fails fast if any required variable is missing.
+   - `docker-compose.yml` binds `synapse-frontend` (Nginx) to `0.0.0.0:80->80/tcp` and configures `CLIENT_URL=https://maorii.me` / `CORS_ALLOWED_ORIGINS=https://maorii.me` on `synapse-backend` for CORS.
 
 3. **Cloudflare DNS & Free SSL**
    - Point the `A` record for `maorii.me` to the Azure VM public IP with Cloudflare Proxy enabled (**Proxied / Orange Cloud**).
@@ -286,11 +298,35 @@ Synapse/
 
 ## 🔒 Security
 
-- **JWT Authentication & RBAC:** Protected endpoints verify Bearer JWT signatures (`jsonwebtoken`), enforce role checks via `authorize(...)`, and reject synthetic `synapse_jwt_` dev tokens when `NODE_ENV=production`.
-- **Password Hashing:** User passwords are salted and hashed with `bcrypt` (`genSalt(10)`) via Mongoose pre-save hooks in `User.js`.
-- **CORS & HTTP Hardening:** `helmet()` sets secure HTTP headers; `cors()` restricts browser origins via `CLIENT_URL` (`https://maorii.me` in production); `express-rate-limit` limits `/api` requests to 100 per 15 minutes per IP; `express.json({ limit: '10kb' })` caps payload size.
-- **Database Isolation:** Containers communicate over an isolated Docker bridge network (`synapse-network`), and MongoDB port `27017` should remain blocked from external traffic in the Azure NSG firewall.
-- **Environment Configuration:** Secrets (`JWT_SECRET`, `MONGO_URI`, `CLIENT_URL`) are injected via environment variables rather than hardcoded in client code.
+### 1. HTTPS / SSL & HTTP → HTTPS Redirect
+TLS is terminated at the **Cloudflare edge** using a free Cloudflare Edge Certificate (`README.md` deployment steps 3, lines 157–160), with **Always Use HTTPS** enabled so all `http://maorii.me` requests receive a `301` redirect to `https://maorii.me`. `client/nginx.conf` serves plain HTTP on port `80` inside the Docker network and proxies `/api/` to `backend:5000`; `X-Forwarded-For` / `X-Forwarded-Proto` headers are forwarded so the backend sees the real visitor IP. `helmet()` also emits `Strict-Transport-Security: max-age=15552000; includeSubDomains` on API responses.
+> Note: Cloudflare SSL mode is **Flexible** (Cloudflare ↔ Azure VM traffic is HTTP on port 80). For end-to-end encryption, switch to **Full (Strict)** and install an origin certificate on the VM/Nginx.
+
+### 2. Rate Limiting
+- **Global:** `server/src/server.js` — `express-rate-limit` caps every `/api` route at **100 requests / 15 min / IP** with `RateLimit-*` standard headers.
+- **Authentication-specific:** `server/src/middleware/rateLimiters.js` + `server/src/routes/authRoutes.js` — `POST /api/auth/login` and `POST /api/auth/register` are limited to **10 failed attempts / 15 min / IP** (`skipSuccessfulRequests: true` so valid logins never consume the budget).
+- `app.set('trust proxy', 2)` trusts the Cloudflare + Nginx proxy hops only; `client/nginx.conf` appends the real client IP to `X-Forwarded-For`.
+
+### 3. Security Headers (Helmet)
+`server/src/server.js` calls `app.use(helmet())`, setting `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`, `X-DNS-Prefetch-Control`, and more. `express.json({ limit: '10kb' })` caps request body size.
+
+### 4. Input Sanitization (Injection Prevention)
+`server/src/middleware/sanitizeInput.js` (mounted in `server/src/server.js` after body parsers) runs `mongo-sanitize` on `req.body`, `req.params`, and `req.query`, and additionally strips dotted keys (`a.b`) recursively. This blocks MongoDB operator injection (`$ne`, `$gt`, `$where`, …). `server/src/controllers/authController.js` type-checks `name`/`email`/`password`, and `server/src/models/User.js` validates email format.
+
+### 5. CORS Origin Whitelist
+`server/src/server.js` builds an explicit allow-list from `CORS_ALLOWED_ORIGINS` (comma-separated, fallback `CLIENT_URL`, set to `https://maorii.me` in `docker-compose.yml`). Localhost dev origins are added only when `NODE_ENV !== 'production'`. Requests from unlisted origins receive **no** `Access-Control-Allow-Origin` header; `credentials: true` is enabled for the allowed origins.
+
+### 6. Automated Security Tests & Baseline Measures
+Run the DB-free security test suite from `server/`:
+```bash
+npm test
+```
+`server/test/security.test.js` verifies Helmet + rate-limit headers, allowed vs. blocked CORS origins, the 10-attempt auth limiter (`400` × 10 → `429` on the 11th), and operator/dotted-key stripping by `sanitizeInput`. `server/test/rbac.test.js` covers RBAC and role-assignment protections: `authorize`, `protect` (missing/invalid/production demo tokens), forced `student` role on registration, admin-only role PATCH (with self-change and last-admin guards), and `protect`/`authorize` presence on all privileged mutating routes.
+
+Other baseline controls:
+- **JWT Authentication & RBAC:** `server/src/middleware/authMiddleware.js` verifies Bearer JWT signatures and enforces `authorize(...)` roles; synthetic `synapse_jwt_` dev tokens are rejected when `NODE_ENV=production`.
+- **Password Hashing:** `bcrypt` (`genSalt(10)`) via the pre-save hook in `server/src/models/User.js`.
+- **Database Isolation & Secrets:** Containers communicate over the isolated `synapse-network` bridge, MongoDB port `27017` stays closed in the Azure NSG, and `JWT_SECRET` / `CORS_ALLOWED_ORIGINS` / `CLIENT_URL` are supplied via environment variables.
 
 ---
 
