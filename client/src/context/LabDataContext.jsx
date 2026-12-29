@@ -1,3 +1,4 @@
+import { useAuth } from './AuthContext';
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
 import { useToast } from './ToastContext';
@@ -66,6 +67,45 @@ export const DEPARTMENT_ROOMS = [
     description: 'GPU-accelerated cluster for thesis research, CUDA compute, and Unreal Engine VR testing. 8 rows and 4 columns, with 4 PCs per slot grid.',
   },
 ];
+
+// Consistent TCK-#### ticket numbers across local and backend-sourced tickets.
+// Backend diagnostic notes carry raw Mongo ObjectIds; map them to stable readable codes.
+const hashString = (value) => {
+  const text = String(value);
+  let hash = 5381;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = ((hash << 5) + hash + text.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+};
+
+const isTicketCode = (id) => /^TCK-\d{4}$/.test(id || '');
+
+const makeTicketCode = (sourceId, usedCodes) => {
+  let num = 1000 + (hashString(sourceId) % 9000);
+  let code = `TCK-${num}`;
+  while (usedCodes.has(code)) {
+    num = num >= 9999 ? 1000 : num + 1;
+    code = `TCK-${num}`;
+  }
+  usedCodes.add(code);
+  return code;
+};
+
+const normalizeTickets = (list) => {
+  const usedCodes = new Set();
+  return (Array.isArray(list) ? list : []).map((ticket) => {
+    if (isTicketCode(ticket.id) && !usedCodes.has(ticket.id)) {
+      usedCodes.add(ticket.id);
+      return ticket;
+    }
+    return {
+      ...ticket,
+      sourceId: ticket.sourceId || ticket.id,
+      id: makeTicketCode(ticket.sourceId || ticket.id || ticket.title || 'ticket', usedCodes),
+    };
+  });
+};
 
 // Fallback Incident Tickets
 const INITIAL_TICKETS = [
@@ -260,10 +300,8 @@ export const LabDataProvider = ({ children }) => {
   const [ecInventory, setEcInventory] = useState([]);
 
   // General Lab Hardware Checkouts & Tickets state
-  const [tickets, setTickets] = useState(() => {
-    const saved = localStorage.getItem('synapse_tickets');
-    return saved ? JSON.parse(saved) : INITIAL_TICKETS;
-  });
+  const { token } = useAuth();
+  const [tickets, setTickets] = useState([]);
 
   const [inventory, setInventory] = useState(() => {
     const saved = localStorage.getItem('synapse_inventory');
@@ -276,10 +314,6 @@ export const LabDataProvider = ({ children }) => {
   });
 
   // Sync to local storage
-  useEffect(() => {
-    localStorage.setItem('synapse_tickets', JSON.stringify(tickets));
-  }, [tickets]);
-
   useEffect(() => {
     localStorage.setItem('synapse_inventory', JSON.stringify(inventory));
   }, [inventory]);
@@ -334,39 +368,23 @@ export const LabDataProvider = ({ children }) => {
     }
   }, []);
 
-  // Fetch Incident Tickets from Backend
+  // Tickets live in the database, shared by every browser
   const fetchBackendTickets = useCallback(async () => {
+    if (!token) return setTickets([]);
     try {
       const res = await api.get('/tickets');
-      if (res.data?.success && Array.isArray(res.data.tickets)) {
-        // Map backend tickets to frontend format if necessary
-        const mapped = res.data.tickets.map((t) => ({
-          id: t.id || t._id,
-          workstationId: t.pcId || t.workstationId || 'General',
-          category: t.category || 'Hardware',
-          title: t.title || 'Workstation Incident',
-          description: t.description || '',
-          status: t.currentStatus === 'Fixed' ? 'resolved' : t.currentStatus === 'Needs Repair' ? 'in_progress' : 'pending',
-          priority: 'medium',
-          reporter: `${t.reportedBy || 'Staff'} (${t.role || 'technician'})`,
-          assignedTo: 'Marcus Holloway',
-          createdAt: t.createdAt,
-          notes: t.description || '',
-        }));
-        if (mapped.length > 0) {
-          setTickets((prev) => {
-            const combined = [...mapped];
-            prev.forEach((p) => {
-              if (!combined.some((c) => c.id === p.id)) combined.push(p);
-            });
-            return combined;
-          });
-        }
-      }
+      setTickets(res.data.tickets || []);
     } catch (err) {
-      console.warn('[LabData] Could not fetch backend tickets:', err.message);
+      console.warn('[LabData] Could not fetch tickets:', err.message);
     }
-  }, []);
+  }, [token]);
+
+  // Refetch after login/logout, then every 30 seconds
+  useEffect(() => {
+    fetchBackendTickets();
+    const timer = setInterval(fetchBackendTickets, 30000);
+    return () => clearInterval(timer);
+  }, [fetchBackendTickets]);
 
   // Fetch Inventory from Backend
   const fetchBackendInventory = useCallback(async () => {
@@ -382,9 +400,8 @@ export const LabDataProvider = ({ children }) => {
 
   useEffect(() => {
     fetchRooms();
-    fetchBackendTickets();
     fetchBackendInventory();
-  }, [fetchRooms, fetchBackendTickets, fetchBackendInventory]);
+  }, [fetchRooms, fetchBackendInventory]);
 
   useEffect(() => {
     fetchRoomDetails(activeRoomId);
@@ -648,58 +665,31 @@ export const LabDataProvider = ({ children }) => {
   };
 
   // 12. Create a new maintenance ticket
-  const createTicket = (ticketData) => {
-    const newTicket = {
-      id: `TCK-${Math.floor(1000 + Math.random() * 9000)}`,
-      workstationId: ticketData.workstationId || 'General',
-      category: ticketData.category || 'Hardware',
-      title: ticketData.title,
-      description: ticketData.description,
-      status: 'pending',
-      priority: ticketData.priority || 'medium',
-      reporter: ticketData.reporter || 'Student',
-      assignedTo: 'Unassigned',
-      createdAt: new Date().toISOString(),
-      notes: 'Logged into triage queue.',
-    };
-
-    setTickets((prev) => [newTicket, ...prev]);
-
-    // Update workstation status to Needs Repair if associated
-    if (ticketData.workstationId) {
-      updatePcStatus(
-        ticketData.workstationId,
-        'Needs Repair',
-        ticketData.description,
-        ticketData.title
-      );
+  const createTicket = async (ticketData) => {
+    try {
+      const res = await api.post('/tickets', ticketData);
+      setTickets((prev) => [res.data.ticket, ...prev]);
+      addToast(`Ticket ${res.data.ticket.id} submitted.`, 'success', 'Ticket Created');
+      return res.data.ticket;
+    } catch (err) {
+      addToast(err.message, 'error', 'Ticket Not Sent');
+      return null;
     }
-
-    addToast(`Ticket ${newTicket.id} submitted for ${newTicket.workstationId}`, 'success', 'Ticket Created');
-    return newTicket;
   };
 
   // 13. Update Ticket Status (Staff Triage)
-  const updateTicketStatus = (ticketId, nextStatus, notes = '') => {
-    setTickets((prev) =>
-      prev.map((t) => {
-        if (t.id === ticketId) {
-          const updated = {
-            ...t,
-            status: nextStatus,
-            notes: notes || t.notes,
-          };
-          // If resolved, restore workstation health if no other open tickets exist
-          if (nextStatus === 'resolved' && t.workstationId) {
-            updatePcStatus(t.workstationId, 'Fixed', notes || 'Issue resolved by technician');
-          }
-          return updated;
-        }
-        return t;
-      })
-    );
-
-    addToast(`Ticket ${ticketId} updated to ${nextStatus.replace('_', ' ').toUpperCase()}`, 'info', 'Status Updated');
+  const updateTicketStatus = async (ticketId, nextStatus, notes = '') => {
+    const target = tickets.find((t) => t.id === ticketId);
+    if (!target) return;
+    try {
+      const res = await api.patch(`/tickets/${target.dbId}`, { status: nextStatus, notes });
+      setTickets((prev) => prev.map((t) => (t.id === ticketId ? res.data.ticket : t)));
+      addToast(`Ticket ${ticketId} updated.`, 'info', 'Status Updated');
+      await fetchRoomDetails(activeRoomId);
+      await fetchRooms();
+    } catch (err) {
+      addToast(err.message, 'error', 'Update Failed');
+    }
   };
 
   // 14. Update Workstation Health directly (Staff/Admin override)

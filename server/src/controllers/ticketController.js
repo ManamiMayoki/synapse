@@ -1,4 +1,5 @@
 const Workstation = require('../models/Workstation');
+const Ticket = require('../models/Ticket');
 
 // @desc    Update PC status (Working / Needs Repair / Fixed) with optional descriptive note
 // @route   POST /api/tickets/pc/:pcId/status
@@ -77,15 +78,20 @@ const addPcNote = async (req, res, next) => {
     }
 
     const previousStatus = workstation.status;
-    if (newStatus && ['Working', 'Needs Repair', 'Fixed'].includes(newStatus)) {
-      workstation.status = newStatus;
+    const canChangeStatus = ['staff', 'teacher', 'admin'].includes(req.user?.role);
+    const validNewStatus =
+      canChangeStatus && ['Working', 'Needs Repair', 'Fixed'].includes(newStatus)
+        ? newStatus
+        : null;
+    if (validNewStatus) {
+      workstation.status = validNewStatus;
     }
 
     const note = {
-      title: title ? title.trim() : (newStatus ? `Status updated to ${newStatus}` : 'Hardware Maintenance Note'),
+      title: title ? title.trim() : (validNewStatus ? `Status updated to ${validNewStatus}` : 'Hardware Maintenance Note'),
       description: description.trim(),
       previousStatus,
-      newStatus: newStatus || previousStatus,
+      newStatus: validNewStatus || previousStatus,
       reportedBy: reportedBy || req.user?.name || 'Academic Lab User',
       role: role || req.user?.role || 'student',
       createdAt: new Date(),
@@ -131,51 +137,79 @@ const getPcTickets = async (req, res, next) => {
   }
 };
 
-// @desc    Get all active tickets across all rooms
-// @route   GET /api/tickets
-// @access  Public
+const toClient = (t) => ({
+  dbId: String(t._id),
+  id: `TCK-${String(t._id).slice(-6).toUpperCase()}`,
+  workstationId: t.pcId,
+  category: t.category,
+  priority: t.priority,
+  title: t.title,
+  description: t.description,
+  status: t.status,
+  notes: t.notes,
+  reporter: t.reporterName,
+  assignedTo: 'Unassigned',
+  createdAt: t.createdAt,
+});
+
+// GET /api/tickets  (students see only their own)
 const getAllTickets = async (req, res, next) => {
   try {
-    const { status, roomId } = req.query;
-
-    const query = {};
-    if (roomId) query.roomId = roomId;
-    if (status) query.status = status;
-
-    // Find workstations with notes or non-working status
-    const workstations = await Workstation.find({
-      ...query,
-      $or: [{ status: 'Needs Repair' }, { 'notes.0': { $exists: true } }],
-    }).sort({ updatedAt: -1 });
-
-    const allTickets = [];
-    workstations.forEach((ws) => {
-      ws.notes.forEach((note) => {
-        allTickets.push({
-          id: note._id,
-          pcId: ws.pcId,
-          displayId: ws.displayId,
-          roomId: ws.roomId,
-          roomName: ws.roomName,
-          slotLabel: ws.slotLabel,
-          currentStatus: ws.status,
-          title: note.title,
-          description: note.description,
-          previousStatus: note.previousStatus,
-          newStatus: note.newStatus,
-          reportedBy: note.reportedBy,
-          role: note.role,
-          createdAt: note.createdAt,
-        });
-      });
-    });
-
-    return res.status(200).json({
-      success: true,
-      count: allTickets.length,
-      tickets: allTickets.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)),
-    });
+    const query = req.user.role === 'student' ? { reportedBy: req.user._id } : {};
+    const tickets = await Ticket.find(query).sort({ createdAt: -1 });
+    return res.json({ success: true, tickets: tickets.map(toClient) });
   } catch (error) {
+    next(error);
+  }
+};
+
+// POST /api/tickets  (any logged-in user)
+const createTicket = async (req, res, next) => {
+  try {
+    const { workstationId, category, priority, title, description } = req.body;
+    if (typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Title is required.' });
+    }
+    if (!(await Workstation.exists({ pcId: String(workstationId) }))) {
+      return res.status(404).json({ success: false, message: 'Workstation not found.' });
+    }
+    const ticket = await Ticket.create({
+      pcId: workstationId,
+      category,
+      priority,
+      title,
+      description,
+      reportedBy: req.user._id,
+      reporterName: req.user.name,
+    });
+    return res.status(201).json({ success: true, ticket: toClient(ticket) });
+  } catch (error) {
+    if (error.name === 'ValidationError') error.status = 400;
+    next(error);
+  }
+};
+
+// PATCH /api/tickets/:id  (staff, teacher, admin)
+const updateTicket = async (req, res, next) => {
+  try {
+    const { status, notes } = req.body;
+    const ticket = await Ticket.findById(req.params.id);
+    if (!ticket) return res.status(404).json({ success: false, message: 'Ticket not found.' });
+
+    if (status) ticket.status = status;
+    if (notes) ticket.notes = notes;
+    await ticket.save();
+
+    // Keep the PC health in step with its open tickets
+    if (ticket.status === 'in_progress') {
+      await Workstation.updateOne({ pcId: ticket.pcId }, { status: 'Needs Repair' });
+    } else if (ticket.status === 'resolved') {
+      const stillOpen = await Ticket.exists({ pcId: ticket.pcId, status: { $ne: 'resolved' } });
+      if (!stillOpen) await Workstation.updateOne({ pcId: ticket.pcId }, { status: 'Fixed' });
+    }
+    return res.json({ success: true, ticket: toClient(ticket) });
+  } catch (error) {
+    if (error.name === 'ValidationError' || error.name === 'CastError') error.status = 400;
     next(error);
   }
 };
@@ -185,4 +219,6 @@ module.exports = {
   addPcNote,
   getPcTickets,
   getAllTickets,
+  createTicket,
+  updateTicket,
 };
