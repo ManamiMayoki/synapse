@@ -36,7 +36,7 @@ const jsonRequest = (path, options = {}) =>
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
   });
 
-test('seedTrustedAccounts idempotently seeds Marufa (admin) and Sonchita, Farjana, Beauty (students)', async () => {
+test('seedTrustedAccounts idempotently seeds Marufa, Sonchita, Farjana, Beauty, and @juniv.edu role accounts', async () => {
   const originalFindOne = User.findOne;
   const originalCreate = User.create;
   const store = new Map();
@@ -49,28 +49,28 @@ test('seedTrustedAccounts idempotently seeds Marufa (admin) and Sonchita, Farjan
 
   try {
     const firstRun = await seedTrustedAccounts();
-    assert.equal(firstRun.created, 4);
+    assert.equal(firstRun.created, 7);
     assert.equal(firstRun.skipped, 0);
 
-    const marufa = store.get('marufa@synapse.edu');
-    assert.equal(marufa.name, 'Marufa');
-    assert.equal(marufa.role, 'admin');
-
-    for (const [email, name] of [
-      ['sonchita@synapse.edu', 'Sonchita'],
-      ['farjana@synapse.edu', 'Farjana'],
-      ['beauty@synapse.edu', 'Beauty'],
+    for (const [email, name, role] of [
+      ['marufa@synapse.edu', 'Marufa', 'admin'],
+      ['sonchita@synapse.edu', 'Sonchita', 'student'],
+      ['farjana@synapse.edu', 'Farjana', 'student'],
+      ['beauty@synapse.edu', 'Beauty', 'student'],
+      ['admin@juniv.edu', 'Admin', 'admin'],
+      ['staff@juniv.edu', 'Staff', 'staff'],
+      ['student@juniv.edu', 'Student', 'student'],
     ]) {
-      const student = store.get(email);
-      assert.ok(student, `Missing seeded student ${name}`);
-      assert.equal(student.name, name);
-      assert.equal(student.role, 'student');
+      const account = store.get(email);
+      assert.ok(account, `Missing seeded account ${email}`);
+      assert.equal(account.name, name);
+      assert.equal(account.role, role);
     }
 
     const secondRun = await seedTrustedAccounts();
     assert.equal(secondRun.created, 0);
-    assert.equal(secondRun.skipped, 4);
-    assert.equal(store.size, 4);
+    assert.equal(secondRun.skipped, 7);
+    assert.equal(store.size, 7);
   } finally {
     User.findOne = originalFindOne;
     User.create = originalCreate;

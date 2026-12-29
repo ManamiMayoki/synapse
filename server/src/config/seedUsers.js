@@ -40,6 +40,24 @@ const seedTrustedAccounts = async () => {
       email: process.env.SEED_STUDENT_BEAUTY_EMAIL || 'beauty@synapse.edu',
       password: process.env.SEED_STUDENT_BEAUTY_PASSWORD || studentPassword,
     },
+    {
+      role: 'admin',
+      name: process.env.SEED_JUNIV_ADMIN_NAME || 'Admin',
+      email: process.env.SEED_JUNIV_ADMIN_EMAIL || 'admin@juniv.edu',
+      password: process.env.SEED_JUNIV_ADMIN_PASSWORD || (!isProd ? 'admin1234' : null),
+    },
+    {
+      role: 'staff',
+      name: process.env.SEED_JUNIV_STAFF_NAME || 'Staff',
+      email: process.env.SEED_JUNIV_STAFF_EMAIL || 'staff@juniv.edu',
+      password: process.env.SEED_JUNIV_STAFF_PASSWORD || (!isProd ? 'staff1234' : null),
+    },
+    {
+      role: 'student',
+      name: process.env.SEED_JUNIV_STUDENT_NAME || 'Student',
+      email: process.env.SEED_JUNIV_STUDENT_EMAIL || 'student@juniv.edu',
+      password: process.env.SEED_JUNIV_STUDENT_PASSWORD || (!isProd ? 'student1234' : null),
+    },
   ];
 
   if (process.env.SEED_STAFF_EMAIL && staffPassword) {
