@@ -8,6 +8,10 @@ const connectDB = require('./config/db');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust the two upstream proxy hops (Cloudflare edge + Nginx container) so
+// rate limiters see the real visitor IP instead of a shared proxy IP.
+app.set('trust proxy', 2);
+
 // Security Middleware (Lab-06)
 app.use(helmet());
 app.use(
