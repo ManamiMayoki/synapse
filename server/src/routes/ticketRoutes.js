@@ -5,10 +5,14 @@ const {
   addPcNote,
   getPcTickets,
   getAllTickets,
+  createTicket,
+  updateTicket,
 } = require('../controllers/ticketController');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
-router.get('/', getAllTickets);
+router.get('/', protect, getAllTickets);
+router.post('/', protect, createTicket);
+router.patch('/:id', protect, authorize('staff', 'teacher', 'admin'), updateTicket);
 router.get('/pc/:pcId', getPcTickets);
 // Only staff/teachers/admins may change workstation health (keeps 3D map trustworthy)
 router.post('/pc/:pcId/status', protect, authorize('staff', 'teacher', 'admin'), updatePcStatus);
