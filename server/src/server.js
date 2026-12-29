@@ -8,16 +8,45 @@ const connectDB = require('./config/db');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust the two upstream proxy hops (Cloudflare edge + Nginx container) so
+// rate limiters see the real visitor IP instead of a shared proxy IP.
+app.set('trust proxy', 2);
+
 // Security Middleware (Lab-06)
 app.use(helmet());
+
+// Restricted CORS origin whitelist from env (comma-separated), plus localhost
+// dev origins outside production. Requests from any other origin get no ACAO header.
+const configuredOrigins = (
+  process.env.CORS_ORIGIN ||
+  process.env.CORS_ALLOWED_ORIGINS ||
+  process.env.CLIENT_URL ||
+  'http://localhost:5173'
+)
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const devOrigins =
+  process.env.NODE_ENV === 'production'
+    ? []
+    : ['http://localhost:5173', 'http://127.0.0.1:5173'];
+
+const allowedOrigins = [...new Set([...configuredOrigins, ...devOrigins])];
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(null, false);
+    },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 
-// Rate Limiter
+// Rate Limiter: all API routes
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // limit each IP to 100 requests per windowMs
@@ -34,12 +63,17 @@ app.use('/api', limiter);
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
+// Strip MongoDB operator ($ne, $gt, ...) and dotted keys from all user input
+const sanitizeInput = require('./middleware/sanitizeInput');
+app.use(sanitizeInput);
+
 // Import MVC Route Handlers
 const authRoutes = require('./routes/authRoutes');
 const roomRoutes = require('./routes/roomRoutes');
 const seatingRoutes = require('./routes/seatingRoutes');
 const ticketRoutes = require('./routes/ticketRoutes');
 const inventoryRoutes = require('./routes/inventoryRoutes');
+const auditRoutes = require('./routes/auditRoutes');
 
 // Health Check Endpoint
 app.get('/api/health', (req, res) => {
@@ -59,6 +93,7 @@ app.use('/api/rooms', roomRoutes);
 app.use('/api/seating', seatingRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/inventory', inventoryRoutes);
+app.use('/api/audit', auditRoutes);
 
 // API Overview Endpoint
 app.get('/api', (req, res) => {
@@ -73,6 +108,7 @@ app.get('/api', (req, res) => {
       seating: '/api/seating',
       tickets: '/api/tickets',
       inventory: '/api/inventory',
+      audit: '/api/audit',
     },
   });
 });
@@ -88,6 +124,13 @@ app.use((req, res) => {
 // Global Error Handler
 app.use((err, req, res, next) => {
   console.error('[Unhandled Error]', err.stack || err.message);
+  if (err.name === 'CastError' || err.name === 'ValidationError') {
+    return res.status(400).json({
+      success: false,
+      error: 'Bad Request',
+      message: err.message,
+    });
+  }
   res.status(err.status || 500).json({
     error: 'Internal Server Error',
     message: process.env.NODE_ENV === 'production' ? 'Something went wrong.' : err.message,

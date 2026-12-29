@@ -10,14 +10,42 @@ import ServerRackMesh from './ServerRackMesh';
 import WorkstationModal from './WorkstationModal';
 import EcLabView from './EcLabView';
 import ComputerLabGrid from './ComputerLabGrid';
-import { ClaimSeatModal, TeacherExamModal } from './SeatingModals';
+import { TeacherExamModal } from './SeatingModals';
 import Modal from '../common/Modal';
 import { useLabData } from '../../context/LabDataContext';
+import { useToast } from '../../context/ToastContext';
 import { 
   Plus, 
   Minus,
   RotateCcw
 } from 'lucide-react';
+
+// Shared 3D position calculation for computer-lab workstations (8 rows x 4 pods x 4 PCs)
+function getStationPosition(ws, isEcLab) {
+  if (isEcLab || !ws) return null;
+  const spacingX = 5.2;
+  const spacingZ = 4.0;
+  const r = ws.slotRow || 1;
+  const c = ws.slotCol || 1;
+  const p = ws.pcIndex || 1;
+
+  // Central walkway aisle separating Column 2 and Column 3
+  const aisleOffsetX = c <= 2 ? -1.3 : 1.3;
+  const podCenterX = (c - 2.5) * spacingX + aisleOffsetX;
+  const podCenterZ = (r - 4.5) * spacingZ;
+
+  const offsets = {
+    1: [-1.05, -0.58, 0],
+    2: [1.05, -0.58, 0],
+    3: [-1.05, 0.58, Math.PI],
+    4: [1.05, 0.58, Math.PI],
+  };
+  const [pcOffsetX, pcOffsetZ, rotY] = offsets[p] || offsets[1];
+  return {
+    position: [podCenterX + pcOffsetX, 0, podCenterZ + pcOffsetZ],
+    rotation: [0, rotY, 0],
+  };
+}
 
 // Smooth GSAP Camera Controller
 function CameraController({ targetPosition, targetLookAt, controlsRef }) {
@@ -103,47 +131,10 @@ function Scene({
       return list;
     }
 
-    const spacingX = 5.2;
-    const spacingZ = 4.0;
-
     return list.map((ws) => {
       if (!ws) return {};
-      const r = ws.slotRow || 1;
-      const c = ws.slotCol || 1;
-      const p = ws.pcIndex || 1;
-
-      // Central walkway aisle separating Column 2 and Column 3
-      const aisleOffsetX = c <= 2 ? -1.3 : 1.3;
-      const podCenterX = (c - 2.5) * spacingX + aisleOffsetX;
-      const podCenterZ = (r - 4.5) * spacingZ;
-
-      let pcOffsetX = -1.05;
-      let pcOffsetZ = -0.58;
-      let rotY = 0;
-
-      if (p === 1) {
-        pcOffsetX = -1.05;
-        pcOffsetZ = -0.58;
-        rotY = 0;
-      } else if (p === 2) {
-        pcOffsetX = 1.05;
-        pcOffsetZ = -0.58;
-        rotY = 0;
-      } else if (p === 3) {
-        pcOffsetX = -1.05;
-        pcOffsetZ = 0.58;
-        rotY = Math.PI;
-      } else {
-        pcOffsetX = 1.05;
-        pcOffsetZ = 0.58;
-        rotY = Math.PI;
-      }
-
-      return {
-        ...ws,
-        position: [podCenterX + pcOffsetX, 0, podCenterZ + pcOffsetZ],
-        rotation: [0, rotY, 0],
-      };
+      const computed = getStationPosition(ws, isEcLab);
+      return computed ? { ...ws, ...computed } : ws;
     });
   }, [workstations, isEcLab]);
 
@@ -233,7 +224,7 @@ function Scene({
         penumbra={0.8}
       />
 
-      {/* Lab Room Floor: Dark Reflective Carbon Ceramic Tiles */}
+      {/* Lab Room Floor: Clean Light Architectural Ceramic Tiles */}
       <mesh
         position={[0, -0.01, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
@@ -242,27 +233,27 @@ function Scene({
       >
         <planeGeometry args={[isEcLab ? 30 : 34, isEcLab ? 36 : 44]} />
         <meshStandardMaterial
-          color="#060609"
-          metalness={0.85}
-          roughness={0.22}
+          color="#e2e8f0"
+          metalness={0.08}
+          roughness={0.4}
         />
       </mesh>
 
       {/* Floor Grid Lines */}
       <gridHelper
-        args={[isEcLab ? 30 : 34, isEcLab ? 30 : 34, '#a4773a', '#171722']}
+        args={[isEcLab ? 30 : 34, isEcLab ? 30 : 34, '#94a3b8', '#cbd5e1']}
         position={[0, 0.001, 0]}
       />
 
-      {/* Ceiling Neon Light Fixture Beams */}
+      {/* Ceiling Light Fixture Beams */}
       {[-14, -7, 0, 7, 14].map((z, idx) => (
         <group key={idx} position={[0, 6.2, z]}>
           <mesh>
             <boxGeometry args={[isEcLab ? 26 : 30, 0.08, 0.1]} />
             <meshStandardMaterial
               color="#ffffff"
-              emissive="#f1f5f9"
-              emissiveIntensity={2.0}
+              emissive="#ffffff"
+              emissiveIntensity={1.2}
             />
           </mesh>
         </group>
@@ -274,20 +265,18 @@ function Scene({
         <mesh receiveShadow>
           <boxGeometry args={[isEcLab ? 28 : 32, 5.6, 0.12]} />
           <meshStandardMaterial
-            color="#0b0b14"
-            transparent
-            opacity={0.7}
-            metalness={0.85}
-            roughness={0.2}
+            color="#f1f5f9"
+            metalness={0.08}
+            roughness={0.4}
           />
         </mesh>
         {/* 4K Smart Projection Screen */}
         <mesh position={[0, 0.5, 0.08]}>
           <planeGeometry args={[14, 3.8]} />
           <meshStandardMaterial
-            color="#000000"
-            emissive={activeRoom?.accentColor || '#d49b25'}
-            emissiveIntensity={0.5}
+            color="#1e293b"
+            emissive={activeRoom?.accentColor || '#800000'}
+            emissiveIntensity={0.25}
           />
         </mesh>
       </group>
@@ -349,18 +338,20 @@ export default function LabCanvas() {
     selectedStation,
     setSelectedStationId,
     unallocatedOnly,
+    setUnallocatedOnly,
     statusFilter,
+    setStatusFilter,
     searchQuery,
+    setSearchQuery,
     loading,
     updateTableEquipment,
   } = useLabData();
+  const { addToast } = useToast();
 
   // View Mode: '3d' (Default Full-Page 3D Lab Twin) vs '2d' (Tactical Floor Plan)
   const [viewMode, setViewMode] = useState('3d');
 
   // Modals state
-  const [claimModalOpen, setClaimModalOpen] = useState(false);
-  const [claimDefaultPcId, setClaimDefaultPcId] = useState('');
   const [teacherExamModalOpen, setTeacherExamModalOpen] = useState(false);
 
   // EC Table gear edit modal
@@ -430,10 +421,6 @@ export default function LabCanvas() {
     });
   };
 
-  const handleOpenClaimModal = (pcId) => {
-    setClaimDefaultPcId(pcId || '');
-    setClaimModalOpen(true);
-  };
 
   const handleSelectStation = (station) => {
     if (!station) {
@@ -449,6 +436,45 @@ export default function LabCanvas() {
         lookAt: [station.position[0], station.position[1] + 0.9, station.position[2]],
       });
     }
+  };
+
+  // One-click "Find Free PC": locate a vacant, healthy workstation in the active room
+  // (informational only — no claiming required; students simply walk over and sit).
+  const handleFindFreePc = () => {
+    const free = (workstations || []).find(
+      (ws) =>
+        ws &&
+        ws.pcId &&
+        (ws.status === 'Working' || ws.status === 'Fixed') &&
+        !ws.allocatedTo?.tag
+    );
+
+    if (!free) {
+      addToast('No vacant Working PCs found in this room right now.', 'warning', 'No Free PC');
+      return;
+    }
+
+    // Clear active filters so the chosen station is guaranteed visible
+    setStatusFilter('All');
+    setUnallocatedOnly(false);
+    setSearchQuery('');
+    setSelectedStationId(free.pcId);
+
+    const computed = getStationPosition(free, activeRoomId === 'lab_101');
+    if (computed) {
+      const [x, y, z] = computed.position;
+      setCameraTarget({
+        position: [x, y + 3.0, z + 4.0],
+        lookAt: [x, y + 0.9, z],
+      });
+    }
+
+    const gpu = free.specs?.gpu || 'Standard lab PC';
+    addToast(
+      `${free.pcId} is vacant & Working (${gpu}). Walk over and use it — no claim needed.`,
+      'success',
+      'Free Working PC'
+    );
   };
 
   const handleOpenBenchEdit = (table) => {
@@ -481,22 +507,22 @@ export default function LabCanvas() {
   };
 
   return (
-    <div className="relative w-full h-full bg-zinc-975 overflow-hidden select-none">
+    <div className="relative w-full h-full bg-slate-100 overflow-hidden select-none">
       
-      {/* 1. Floating Glass HUD Toolbar (Room Selector, View Mode Toggle, Seating Actions) */}
+      {/* 1. Floating Light HUD Toolbar (Room Selector, View Mode Toggle) */}
       <RoomSelector
-        onOpenClaimModal={() => handleOpenClaimModal('')}
         onOpenTeacherExamModal={() => setTeacherExamModalOpen(true)}
+        onFindFreePc={handleFindFreePc}
         viewMode={viewMode}
         setViewMode={setViewMode}
       />
 
       {/* 2. Visual Workspace: 100% Full-Page 3D Digital Twin or 2D Tactical Plan */}
       {loading ? (
-        <div className="w-full h-full flex items-center justify-center text-center text-slate-400">
+        <div className="w-full h-full flex items-center justify-center text-center text-slate-500">
           <div className="flex flex-col items-center space-y-3">
-            <div className="w-10 h-10 border-2 border-gold-400 border-t-transparent rounded-full animate-spin" />
-            <p className="text-xs font-mono">Loading {activeRoom?.roomCode} 3D digital twin...</p>
+            <div className="w-10 h-10 border-2 border-[#1B4332] border-t-transparent rounded-full animate-spin" />
+            <p className="text-sm font-mono font-medium">Loading {activeRoom?.roomCode} 3D digital twin...</p>
           </div>
         </div>
       ) : viewMode === '3d' ? (
@@ -508,6 +534,7 @@ export default function LabCanvas() {
             camera={{ position: [0, 16, 22], fov: 44 }}
             gl={{ antialias: true, alpha: false }}
           >
+            <color attach="background" args={['#eef2f6']} />
             <Suspense fallback={null}>
               <Scene
                 activeRoomId={activeRoomId}
@@ -527,14 +554,14 @@ export default function LabCanvas() {
           </Canvas>
 
           {/* Interactive Zoom HUD & Camera Presets (Floating Bottom Right) */}
-          <div className="absolute bottom-5 right-5 z-30 flex flex-wrap items-center gap-2 bg-zinc-950/95 backdrop-blur-2xl p-2 rounded-2xl border border-gold-500/40 shadow-2xl">
+          <div className="absolute bottom-5 right-5 z-30 flex flex-wrap items-center gap-2 bg-white/95 backdrop-blur-md p-2 rounded-2xl border border-slate-200 shadow-lg text-slate-800">
             
             {/* Quick Zoom In / Out Buttons (+ / -) */}
-            <div className="flex items-center space-x-1 border-r border-white/10 pr-2">
+            <div className="flex items-center space-x-1 border-r border-slate-200 pr-2">
               <button
                 type="button"
                 onClick={handleZoomIn}
-                className="w-8 h-8 rounded-xl bg-zinc-900 hover:bg-gold-500/25 text-gold-300 hover:text-white border border-white/10 flex items-center justify-center font-bold text-base transition-colors"
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 flex items-center justify-center font-bold text-base transition-colors"
                 title="Zoom In (+)"
               >
                 <Plus className="w-4 h-4" />
@@ -542,7 +569,7 @@ export default function LabCanvas() {
               <button
                 type="button"
                 onClick={handleZoomOut}
-                className="w-8 h-8 rounded-xl bg-zinc-900 hover:bg-gold-500/25 text-gold-300 hover:text-white border border-white/10 flex items-center justify-center font-bold text-base transition-colors"
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 flex items-center justify-center font-bold text-base transition-colors"
                 title="Zoom Out (-)"
               >
                 <Minus className="w-4 h-4" />
@@ -554,7 +581,7 @@ export default function LabCanvas() {
               <button
                 type="button"
                 onClick={() => setCameraTarget(presets.isometric)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+                className="px-3 py-1.5 text-xs font-bold rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
                 title="Full Overview Room Angle"
               >
                 Overview
@@ -562,7 +589,7 @@ export default function LabCanvas() {
               <button
                 type="button"
                 onClick={() => setCameraTarget(presets.front)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+                className="px-3 py-1.5 text-xs font-bold rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
                 title="Close-Up on Front Desk Rows"
               >
                 Front Rows
@@ -570,7 +597,7 @@ export default function LabCanvas() {
               <button
                 type="button"
                 onClick={() => setCameraTarget(presets.back)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+                className="px-3 py-1.5 text-xs font-bold rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
                 title="Close-Up on Back Desk Rows"
               >
                 Back Rows
@@ -578,7 +605,7 @@ export default function LabCanvas() {
               <button
                 type="button"
                 onClick={() => setCameraTarget(presets.topdown)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+                className="px-3 py-1.5 text-xs font-bold rounded-xl text-slate-700 hover:bg-slate-100 transition-colors"
                 title="90° Top-Down Tactical View"
               >
                 Top-Down
@@ -588,10 +615,10 @@ export default function LabCanvas() {
 
           {/* Floating Instructions Pill (Bottom Left) */}
           <div className="absolute bottom-5 left-5 z-20 pointer-events-none hidden sm:block">
-            <div className="glass-panel px-4 py-2 rounded-xl text-[11px] text-slate-300 border-white/10 flex items-center space-x-2.5 shadow-xl">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="bg-white/95 px-4 py-2 rounded-xl text-xs text-slate-700 border border-slate-200 flex items-center space-x-2.5 shadow-md">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
               <span>
-                <strong>Interactive 3D Lab:</strong> Drag to rotate, scroll or use <strong className="text-gold-300 font-mono">+ / -</strong> to zoom, click any PC to inspect.
+                <strong>Interactive 3D Lab:</strong> Drag to rotate, scroll or use <strong className="text-[#1B4332] font-mono">+ / -</strong> to zoom, click any workstation to inspect.
               </span>
             </div>
           </div>
@@ -613,18 +640,10 @@ export default function LabCanvas() {
         <WorkstationModal
           station={selectedStation}
           onClose={() => setSelectedStationId(null)}
-          onOpenClaimModal={(pcId) => handleOpenClaimModal(pcId)}
         />
       )}
 
-      {/* 4. Semester Day-One Seating Claim Modal ([Student ID] + [Batch]) */}
-      <ClaimSeatModal
-        isOpen={claimModalOpen}
-        onClose={() => setClaimModalOpen(false)}
-        defaultPcId={claimDefaultPcId}
-      />
-
-      {/* 5. Teacher Exam Seating Override Modal (Working PCs Only) */}
+      {/* 4. Teacher Exam Seating Override Modal (Working PCs Only) */}
       <TeacherExamModal
         isOpen={teacherExamModalOpen}
         onClose={() => setTeacherExamModalOpen(false)}
@@ -639,92 +658,92 @@ export default function LabCanvas() {
           size="md"
         >
           <form onSubmit={handleSaveBenchEquipment} className="space-y-4">
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#6B7280]">
               Update electronic equipment allocation for this workbench in Lab 101 (1st Floor).
             </p>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Breadboards (Units)</label>
+                <label className="block text-[#111827] font-semibold mb-1">Breadboards (Units)</label>
                 <input
                   type="number"
                   min="0"
                   max="20"
                   value={benchBreadboards}
                   onChange={(e) => setBenchBreadboards(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Resistor Kits (Sets)</label>
+                <label className="block text-[#111827] font-semibold mb-1">Resistor Kits (Sets)</label>
                 <input
                   type="number"
                   min="0"
                   max="20"
                   value={benchResistors}
                   onChange={(e) => setBenchResistors(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">DC Voltmeters (0-30V)</label>
+                <label className="block text-[#111827] font-semibold mb-1">DC Voltmeters (0-30V)</label>
                 <input
                   type="number"
                   min="0"
                   max="10"
                   value={benchVoltmeters}
                   onChange={(e) => setBenchVoltmeters(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">DC Ammeters (0-5A)</label>
+                <label className="block text-[#111827] font-semibold mb-1">DC Ammeters (0-5A)</label>
                 <input
                   type="number"
                   min="0"
                   max="10"
                   value={benchAmmeters}
                   onChange={(e) => setBenchAmmeters(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Digital Multimeters</label>
+                <label className="block text-[#111827] font-semibold mb-1">Digital Multimeters</label>
                 <input
                   type="number"
                   min="0"
                   max="6"
                   value={benchMultimeters}
                   onChange={(e) => setBenchMultimeters(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-300 font-semibold mb-1">Oscilloscopes (50MHz)</label>
+                <label className="block text-[#111827] font-semibold mb-1">Oscilloscopes (50MHz)</label>
                 <input
                   type="number"
                   min="0"
                   max="4"
                   value={benchOscilloscopes}
                   onChange={(e) => setBenchOscilloscopes(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] font-mono focus:outline-none focus:border-[#1B4332]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-slate-300 font-semibold mb-1 text-xs">Technician Notes</label>
+              <label className="block text-[#111827] font-semibold mb-1 text-xs">Technician Notes</label>
               <textarea
                 rows="2"
                 value={benchNotes}
                 onChange={(e) => setBenchNotes(e.target.value)}
                 placeholder="Calibration records, terminal adjustments..."
-                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-white/10 text-white text-xs"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-[#E2E8E5] text-[#111827] text-xs focus:outline-none focus:border-[#1B4332]"
               />
             </div>
 
@@ -732,13 +751,13 @@ export default function LabCanvas() {
               <button
                 type="button"
                 onClick={() => setSelectedBenchForEdit(null)}
-                className="px-4 py-2 rounded-xl bg-zinc-800 text-slate-300 text-xs font-semibold hover:bg-zinc-700"
+                className="px-4 py-2 rounded-full bg-[#F6F8F7] text-[#6B7280] border border-[#E2E8E5] text-xs font-semibold hover:text-[#111827]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-gradient-to-r from-maroon-700 to-gold-600 text-white text-xs font-bold hover:from-maroon-600 hover:to-gold-500 shadow-glow-maroon"
+                className="px-5 py-2 rounded-full bg-[#1B4332] hover:bg-[#2D4A3E] text-white text-xs font-semibold shadow-sm"
               >
                 Save Equipment
               </button>

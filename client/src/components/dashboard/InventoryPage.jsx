@@ -2,14 +2,12 @@ import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useLabData } from '../../context/LabDataContext';
 import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
 import Modal from '../common/Modal';
-import { Search, Filter, QrCode, Plus, Layers, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Search, QrCode, Plus } from 'lucide-react';
 
 export default function InventoryPage() {
-  const { inventory, checkouts, checkoutItem, addInventoryItem } = useLabData();
+  const { inventory, checkoutItem, addInventoryItem } = useLabData();
   const { user, role } = useAuth();
-  const { addToast } = useToast();
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -18,20 +16,27 @@ export default function InventoryPage() {
   const [borrowDays, setBorrowDays] = useState(7);
   const [addModalOpen, setAddModalOpen] = useState(false);
 
-  // New item form
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Microcontroller');
   const [totalQty, setTotalQty] = useState(10);
   const [location, setLocation] = useState('Cabinet A');
   const [specs, setSpecs] = useState('');
 
-  const categories = ['All', 'Microcontroller', 'SBC & Embedded', 'Test & Measurement', 'IoT & Sensors', 'Networking', 'Lab Tools'];
+  const categories = [
+    'All',
+    'Microcontroller',
+    'SBC & Embedded',
+    'Test & Measurement',
+    'IoT & Sensors',
+    'Networking',
+    'Lab Tools',
+  ];
 
   const filteredItems = inventory.filter((item) => {
     const matchesSearch =
-      item.name.toLowerCase().includes(search.toLowerCase()) ||
-      item.sku.toLowerCase().includes(search.toLowerCase()) ||
-      item.location.toLowerCase().includes(search.toLowerCase());
+      (item.name || '').toLowerCase().includes(search.toLowerCase()) ||
+      (item.sku || '').toLowerCase().includes(search.toLowerCase()) ||
+      (item.location || '').toLowerCase().includes(search.toLowerCase());
     const matchesCat = selectedCategory === 'All' || item.category === selectedCategory;
     return matchesSearch && matchesCat;
   });
@@ -43,7 +48,7 @@ export default function InventoryPage() {
     checkoutItem({
       itemId: checkoutModalItem.id,
       studentId: user?.studentId || 'CSE-2022-042',
-      studentName: user?.name || 'Alex Vance',
+      studentName: user?.name || 'Member',
       days: Number(borrowDays) || 7,
     });
 
@@ -69,22 +74,20 @@ export default function InventoryPage() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      
-      {/* Page Title & Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-extrabold text-white tracking-tight">
-            Hardware Inventory & QR Checkout
+          <h2 className="text-2xl font-bold text-[#111827] tracking-tight">
+            Hardware Assets
           </h2>
-          <p className="text-xs text-slate-400">
-            Browse laboratory dev kits, microcontrollers, test equipment, and tools
+          <p className="text-sm text-[#6B7280]">
+            Browse laboratory kits, microcontrollers, and measurement gear
           </p>
         </div>
 
         {(role === 'staff' || role === 'admin') && (
           <button
             onClick={() => setAddModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-maroon-700 to-gold-600 hover:from-maroon-600 hover:to-gold-500 text-white font-bold text-xs flex items-center space-x-1.5 transition-all shadow-md self-start sm:self-auto"
+            className="px-4 py-2.5 rounded-full bg-[#1B4332] hover:bg-[#2D4A3E] text-white font-semibold text-sm flex items-center space-x-1.5 transition-colors shadow-xs self-start sm:self-auto"
           >
             <Plus className="w-4 h-4" />
             <span>Add Asset</span>
@@ -92,29 +95,28 @@ export default function InventoryPage() {
         )}
       </div>
 
-      {/* Filter and Search Bar */}
+      {/* Filter & Search */}
       <div className="flex flex-col md:flex-row items-center gap-3">
         <div className="relative flex-1 w-full">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+          <Search className="w-4 h-4 text-[#6B7280] absolute left-4 top-3" />
           <input
             type="text"
-            placeholder="Search by item name, SKU, or storage bin location..."
+            placeholder="Search by item name, SKU, or location..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/90 border border-white/10 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-gold-400"
+            className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white border border-[#E2E8E5] text-sm text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#1B4332]"
           />
         </div>
 
-        {/* Category Pills */}
         <div className="flex items-center space-x-1.5 overflow-x-auto w-full md:w-auto pb-1">
           {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                 selectedCategory === cat
-                  ? 'bg-gradient-to-r from-maroon-800 to-gold-800 text-white border border-gold-400/40 shadow-sm'
-                  : 'bg-zinc-900 text-slate-400 hover:text-white border border-white/5'
+                  ? 'bg-[#1B4332] text-white'
+                  : 'bg-white text-[#6B7280] hover:text-[#111827] border border-[#E2E8E5]'
               }`}
             >
               {cat}
@@ -123,62 +125,59 @@ export default function InventoryPage() {
         </div>
       </div>
 
-      {/* Inventory Items Cards Grid */}
+      {/* Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         {filteredItems.map((item) => (
           <div
             key={item.id}
-            className="rounded-2xl glass-card p-5 flex flex-col justify-between group hover:border-gold-500/40 transition-all duration-300"
+            className="rounded-[20px] bg-white border border-[#E2E8E5] shadow-card hover:shadow-card-hover p-5 flex flex-col justify-between transition-all duration-200"
           >
             <div>
               <div className="flex items-start justify-between mb-3">
-                <span className="px-2.5 py-0.5 rounded-full bg-slate-800/80 border border-slate-700 text-[10px] font-semibold text-slate-300">
+                <span className="px-2.5 py-1 rounded-full bg-[#F6F8F7] text-[#6B7280] border border-[#E2E8E5] text-xs font-semibold">
                   {item.category}
                 </span>
                 <button
                   onClick={() => setQrModalItem(item)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-gold-300 hover:bg-gold-500/10 transition-colors"
-                  title="View QR Barcode"
+                  className="p-1.5 rounded-full text-[#6B7280] hover:text-[#1B4332] hover:bg-[#eef5f0] transition-colors"
+                  title="View QR"
                 >
-                  <QrCode className="w-4 h-4" />
+                  <QrCode className="w-4 h-4 text-[#1B4332]" />
                 </button>
               </div>
 
-              <h3 className="text-sm font-bold text-white group-hover:text-gold-200 transition-colors">
-                {item.name}
-              </h3>
-              <p className="font-mono text-[10px] text-gold-400/90 mt-0.5">{item.sku}</p>
-
-              <p className="text-xs text-slate-400 mt-2 line-clamp-2 leading-relaxed">
+              <h3 className="text-base font-bold text-[#111827]">{item.name}</h3>
+              <p className="font-mono text-xs text-[#1B4332] font-semibold mt-0.5">{item.sku}</p>
+              <p className="text-xs text-[#6B7280] mt-2 line-clamp-2 leading-relaxed">
                 {item.specs}
               </p>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-white/5 space-y-3">
+            <div className="mt-4 pt-3 border-t border-[#E2E8E5] space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Stock:</span>
+                <span className="text-[#6B7280]">Available</span>
                 <span
                   className={`font-mono font-bold ${
                     item.availableQty > 5
-                      ? 'text-emerald-400'
+                      ? 'text-[#40916C]'
                       : item.availableQty > 0
-                      ? 'text-amber-400'
-                      : 'text-rose-400'
+                      ? 'text-amber-700'
+                      : 'text-rose-600'
                   }`}
                 >
-                  {item.availableQty} / {item.totalQty} available
+                  {item.availableQty} / {item.totalQty}
                 </span>
               </div>
 
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] text-slate-500 font-mono truncate">
+                <span className="text-xs text-[#6B7280] font-mono truncate">
                   {item.location}
                 </span>
 
                 <button
                   onClick={() => setCheckoutModalItem(item)}
                   disabled={item.availableQty <= 0}
-                  className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-maroon-700 to-gold-600 hover:from-maroon-600 hover:to-gold-500 text-white text-xs font-bold transition-all shadow-sm disabled:opacity-40 disabled:pointer-events-none"
+                  className="px-4 py-1.5 rounded-full bg-[#1B4332] hover:bg-[#2D4A3E] text-white text-xs font-semibold transition-colors disabled:opacity-40"
                 >
                   Borrow
                 </button>
@@ -188,7 +187,7 @@ export default function InventoryPage() {
         ))}
       </div>
 
-      {/* Borrow Confirmation Modal */}
+      {/* Borrow Modal */}
       <Modal
         isOpen={!!checkoutModalItem}
         onClose={() => setCheckoutModalItem(null)}
@@ -197,58 +196,58 @@ export default function InventoryPage() {
       >
         {checkoutModalItem && (
           <form onSubmit={handleCheckoutSubmit} className="space-y-4">
-            <div className="p-4 rounded-xl bg-zinc-900 border border-white/10 space-y-1">
-              <p className="font-mono text-xs text-gold-400">{checkoutModalItem.sku}</p>
-              <h4 className="text-sm font-bold text-white">{checkoutModalItem.name}</h4>
-              <p className="text-xs text-slate-400">{checkoutModalItem.specs}</p>
+            <div className="p-4 rounded-2xl bg-[#F6F8F7] border border-[#E2E8E5] space-y-1">
+              <p className="font-mono text-xs font-bold text-[#1B4332]">{checkoutModalItem.sku}</p>
+              <h4 className="text-base font-bold text-[#111827]">{checkoutModalItem.name}</h4>
+              <p className="text-xs text-[#6B7280]">{checkoutModalItem.specs}</p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-                Borrower Student
+              <label className="block text-sm font-semibold text-[#111827] mb-1.5">
+                Borrower
               </label>
-              <div className="px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/5 text-xs text-white">
-                {user?.name} ({user?.studentId || 'CSE-2022-042'})
+              <div className="px-4 py-2.5 rounded-full bg-[#F6F8F7] border border-[#E2E8E5] text-sm text-[#111827]">
+                {user?.name}
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                 Loan Period
               </label>
               <select
                 value={borrowDays}
                 onChange={(e) => setBorrowDays(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-gold-400 cursor-pointer"
+                className="w-full px-4 py-2.5 rounded-full bg-white border border-[#E2E8E5] text-sm text-[#111827] focus:outline-none focus:border-[#1B4332]"
               >
-                <option value={3}>3 Days (Class Experiment)</option>
-                <option value={7}>7 Days (1 Week)</option>
-                <option value={14}>14 Days (Semester Project)</option>
+                <option value={3}>3 Days</option>
+                <option value={7}>7 Days</option>
+                <option value={14}>14 Days</option>
               </select>
             </div>
 
             <div className="pt-2 flex justify-end">
               <button
                 type="submit"
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-maroon-700 to-gold-600 text-white text-xs font-bold shadow-glow-maroon"
+                className="px-6 py-2.5 rounded-full bg-[#1B4332] hover:bg-[#2D4A3E] text-white text-sm font-semibold"
               >
-                Confirm & Issue Gear
+                Confirm Borrow
               </button>
             </div>
           </form>
         )}
       </Modal>
 
-      {/* QR Code Tag Modal */}
+      {/* QR Modal */}
       <Modal
         isOpen={!!qrModalItem}
         onClose={() => setQrModalItem(null)}
-        title={`Hardware Asset QR — ${qrModalItem?.name}`}
+        title={`Asset QR — ${qrModalItem?.name}`}
         maxWidth="max-w-xs"
       >
         {qrModalItem && (
           <div className="flex flex-col items-center justify-center p-4 text-center space-y-4">
-            <div className="p-4 bg-white rounded-2xl shadow-2xl border-4 border-gold-500/40">
+            <div className="p-4 bg-white rounded-2xl border border-[#E2E8E5] shadow-sm">
               <QRCodeSVG
                 value={`SYNAPSE-ASSET:${qrModalItem.sku}:${qrModalItem.id}`}
                 size={180}
@@ -257,24 +256,24 @@ export default function InventoryPage() {
               />
             </div>
             <div>
-              <p className="font-mono text-xs font-bold text-gold-400">{qrModalItem.sku}</p>
-              <p className="text-sm font-extrabold text-white">{qrModalItem.name}</p>
-              <p className="text-xs text-slate-400 mt-1">Location: {qrModalItem.location}</p>
+              <p className="font-mono text-xs font-bold text-[#1B4332]">{qrModalItem.sku}</p>
+              <p className="text-base font-bold text-[#111827]">{qrModalItem.name}</p>
+              <p className="text-xs text-[#6B7280] mt-1">{qrModalItem.location}</p>
             </div>
           </div>
         )}
       </Modal>
 
-      {/* Add Inventory Modal (Staff/Admin) */}
+      {/* Add Inventory Modal */}
       <Modal
         isOpen={addModalOpen}
         onClose={() => setAddModalOpen(false)}
-        title="Register New Lab Equipment"
+        title="Register Hardware Asset"
         maxWidth="max-w-lg"
       >
         <form onSubmit={handleAddSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label className="block text-sm font-semibold text-[#111827] mb-1.5">
               Equipment Name
             </label>
             <input
@@ -283,28 +282,32 @@ export default function InventoryPage() {
               placeholder="e.g. Raspberry Pi Zero 2 W"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-gold-400"
+              className="w-full px-4 py-2.5 rounded-full bg-white border border-[#E2E8E5] text-sm text-[#111827] focus:outline-none focus:border-[#1B4332]"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                 Category
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-gold-400 cursor-pointer"
+                className="w-full px-4 py-2.5 rounded-full bg-white border border-[#E2E8E5] text-sm text-[#111827] focus:outline-none focus:border-[#1B4332]"
               >
-                {categories.filter((c) => c !== 'All').map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
+                {categories
+                  .filter((c) => c !== 'All')
+                  .map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-sm font-semibold text-[#111827] mb-1.5">
                 Quantity
               </label>
               <input
@@ -312,48 +315,47 @@ export default function InventoryPage() {
                 min="1"
                 value={totalQty}
                 onChange={(e) => setTotalQty(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-gold-400"
+                className="w-full px-4 py-2.5 rounded-full bg-white border border-[#E2E8E5] text-sm text-[#111827] focus:outline-none focus:border-[#1B4332]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-              Storage Bin / Cabinet Location
+            <label className="block text-sm font-semibold text-[#111827] mb-1.5">
+              Bin Location
             </label>
             <input
               type="text"
               placeholder="e.g. Cabinet B - Shelf 1"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-gold-400"
+              className="w-full px-4 py-2.5 rounded-full bg-white border border-[#E2E8E5] text-sm text-[#111827] focus:outline-none focus:border-[#1B4332]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
-              Technical Specifications
+            <label className="block text-sm font-semibold text-[#111827] mb-1.5">
+              Specifications
             </label>
             <input
               type="text"
-              placeholder="e.g. 1GHz Quad-Core, 512MB RAM, Wireless LAN"
+              placeholder="e.g. 1GHz Quad-Core, 512MB RAM"
               value={specs}
               onChange={(e) => setSpecs(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none focus:border-gold-400"
+              className="w-full px-4 py-2.5 rounded-full bg-white border border-[#E2E8E5] text-sm text-[#111827] focus:outline-none focus:border-[#1B4332]"
             />
           </div>
 
           <div className="pt-2 flex justify-end">
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-maroon-700 to-gold-600 text-white text-xs font-bold shadow-md"
+              className="px-6 py-2.5 rounded-full bg-[#1B4332] hover:bg-[#2D4A3E] text-white text-sm font-semibold"
             >
               Add to Catalog
             </button>
           </div>
         </form>
       </Modal>
-
     </div>
   );
 }

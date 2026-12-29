@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const getJwtSecret = require('../config/jwtSecret');
 
 const protect = async (req, res, next) => {
   let token;
@@ -10,14 +11,44 @@ const protect = async (req, res, next) => {
   ) {
     try {
       token = req.headers.authorization.split(' ')[1];
-      const decoded = jwt.verify(
-        token,
-        process.env.JWT_SECRET || 'synapse_academic_cse_jwt_secret_key_2026_super_secure'
-      );
+      // Dev demo tokens (e.g. synapse_jwt_staff_12345) allow role-based
+      // evaluation without a live Mongo user record; disabled in production.
+      if (token.startsWith('synapse_jwt_')) {
+        if (process.env.NODE_ENV === 'production') {
+          throw new Error('Demo tokens are not allowed in production');
+        }
+        const rawRole = token.replace('synapse_jwt_', '').split('_')[0];
+        const demoRole = ['student', 'teacher', 'staff', 'admin'].includes(rawRole)
+          ? rawRole
+          : 'student';
+        req.user = {
+          id: 'usr_demo',
+          name:
+            demoRole === 'staff'
+              ? 'Marcus Holloway'
+              : demoRole === 'admin'
+              ? 'Marufa'
+              : 'Alex Vance',
+          email: `${demoRole}@synapse.edu`,
+          role: demoRole,
+          studentId: 'CSE-2022-042',
+          batch: '32',
+        };
+        return next();
+      }
+
+      const decoded = jwt.verify(token, getJwtSecret());
 
       const user = await User.findById(decoded.id).select('-password');
       if (!user) {
-        // Fallback for mock demo tokens in dev mode
+        if (process.env.NODE_ENV === 'production') {
+          return res.status(401).json({
+            success: false,
+            error: 'Unauthorized',
+            message: 'User associated with token no longer exists.',
+          });
+        }
+        // Fallback for DB-free unit tests in dev/test mode
         req.user = {
           id: decoded.id || 'usr_demo',
           name: decoded.name || 'Academic User',
@@ -72,4 +103,4 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, authenticate: protect, authorize };

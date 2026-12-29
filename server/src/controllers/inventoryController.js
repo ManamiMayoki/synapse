@@ -1,5 +1,6 @@
 const Inventory = require('../models/Inventory');
 const Room = require('../models/Room');
+const { recordAudit } = require('../middleware/auditLog');
 
 // @desc    Get all inventory items (EC Lab electronic equipment, microcontrollers, tools)
 // @route   GET /api/inventory
@@ -10,14 +11,17 @@ const getInventory = async (req, res, next) => {
 
     const query = {};
     if (category && category !== 'All') {
-      query.category = category;
+      query.category = String(category);
     }
-    if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { sku: { $regex: search, $options: 'i' } },
-        { location: { $regex: search, $options: 'i' } },
-      ];
+    if (search && typeof search === 'string') {
+      const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (escapedSearch) {
+        query.$or = [
+          { name: { $regex: escapedSearch, $options: 'i' } },
+          { sku: { $regex: escapedSearch, $options: 'i' } },
+          { location: { $regex: escapedSearch, $options: 'i' } },
+        ];
+      }
     }
 
     const items = await Inventory.find(query).sort({ category: 1, name: 1 });
@@ -90,6 +94,14 @@ const addInventoryItem = async (req, res, next) => {
       condition: condition || 'Good',
     });
 
+    await recordAudit({
+      req,
+      action: 'inventory.item_created',
+      targetType: 'inventory',
+      targetId: item.itemId,
+      details: `${item.name} (${item.sku}) × ${item.totalQty}`,
+    });
+
     return res.status(201).json({
       success: true,
       message: `${item.name} successfully registered in laboratory asset inventory.`,
@@ -127,6 +139,14 @@ const updateTableEquipment = async (req, res, next) => {
     if (notes !== undefined) table.equipment.notes = notes;
 
     await room.save();
+
+    await recordAudit({
+      req,
+      action: 'inventory.table_updated',
+      targetType: 'table',
+      targetId: tableId,
+      details: JSON.stringify(table.equipment),
+    });
 
     return res.status(200).json({
       success: true,

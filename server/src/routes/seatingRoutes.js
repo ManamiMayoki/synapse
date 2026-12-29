@@ -8,17 +8,18 @@ const {
   teacherManualAllocate,
   resetAllocations,
 } = require('../controllers/seatingController');
+const { protect, authorize } = require('../middleware/authMiddleware');
 
 // Student Seating Claim & Vacate
-router.post('/claim', claimSeat);
-router.post('/vacate', vacateSeat);
+router.post('/claim', protect, claimSeat);
+router.post('/vacate', protect, vacateSeat);
 
 // Unallocated Tracker for day-one latecomers
 router.get('/unallocated/:roomId', getUnallocatedSeats);
 
 // Teacher Exam Override Endpoints (for teachers, staff, and admin)
-router.post('/exam-reallocate', teacherRandomReallocate);
-router.post('/manual-allocate', teacherManualAllocate);
-router.post('/reset/:roomId', resetAllocations);
+router.post('/exam-reallocate', protect, authorize('teacher', 'staff', 'admin'), teacherRandomReallocate);
+router.post('/manual-allocate', protect, authorize('teacher', 'staff', 'admin'), teacherManualAllocate);
+router.post('/reset/:roomId', protect, authorize('teacher', 'staff', 'admin'), resetAllocations);
 
 module.exports = router;

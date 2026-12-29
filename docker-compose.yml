@@ -3,10 +3,11 @@ services:
     image: mongo:6.0
     container_name: synapse-mongodb
     restart: unless-stopped
-    ports:
-      - "27017:27017"
+    # No host port binding: MongoDB is reachable only inside synapse-network.
     environment:
       MONGO_INITDB_DATABASE: synapse_db
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Set MONGO_ROOT_USERNAME in the VM environment}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD in the VM environment}
     volumes:
       - synapse_mongo_data:/data/db
     networks:
@@ -29,10 +30,26 @@ services:
     environment:
       PORT: 5000
       NODE_ENV: production
-      MONGO_URI: mongodb://mongodb:27017/synapse_db
-      JWT_SECRET: synapse_dev_jwt_secret_key_2026
-      JWT_EXPIRES_IN: 7d
-      CLIENT_URL: http://localhost:5173
+      MONGODB_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/synapse_db?authSource=admin
+      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongodb:27017/synapse_db?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the VM environment}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      CLIENT_URL: ${CLIENT_URL:-https://maorii.me}
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://maorii.me}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://maorii.me}
+      SEED_ADMIN_NAME: ${SEED_ADMIN_NAME:-Marufa}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-marufa@synapse.edu}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_STUDENT_PASSWORD: ${SEED_STUDENT_PASSWORD:-}
+      SEED_STAFF_NAME: ${SEED_STAFF_NAME:-Marcus Holloway}
+      SEED_STAFF_EMAIL: ${SEED_STAFF_EMAIL:-}
+      SEED_STAFF_PASSWORD: ${SEED_STAFF_PASSWORD:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@synapse.edu}
     depends_on:
       mongodb:
         condition: service_healthy
@@ -46,7 +63,7 @@ services:
     container_name: synapse-frontend
     restart: unless-stopped
     ports:
-      - "5173:80"
+      - "80:80"
     depends_on:
       - backend
     networks:
