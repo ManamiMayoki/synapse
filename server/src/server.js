@@ -58,20 +58,6 @@ const limiter = rateLimit({
 });
 app.use('/api', limiter);
 
-// Rate Limiter: login/register (5 failed attempts per 10 minutes)
-const authLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000, // 10 minutes
-  max: 5,
-  skipSuccessfulRequests: true,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    status: 429,
-    message: 'Too many attempts, please try again in 10 minutes.',
-  },
-});
-app.use('/api/auth', authLimiter);
-
 // Body Parsers
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
