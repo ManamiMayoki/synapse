@@ -11,14 +11,17 @@ const getInventory = async (req, res, next) => {
 
     const query = {};
     if (category && category !== 'All') {
-      query.category = category;
+      query.category = String(category);
     }
-    if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { sku: { $regex: search, $options: 'i' } },
-        { location: { $regex: search, $options: 'i' } },
-      ];
+    if (search && typeof search === 'string') {
+      const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (escapedSearch) {
+        query.$or = [
+          { name: { $regex: escapedSearch, $options: 'i' } },
+          { sku: { $regex: escapedSearch, $options: 'i' } },
+          { location: { $regex: escapedSearch, $options: 'i' } },
+        ];
+      }
     }
 
     const items = await Inventory.find(query).sort({ category: 1, name: 1 });

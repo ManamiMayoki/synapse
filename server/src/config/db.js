@@ -2,7 +2,11 @@ const mongoose = require('mongoose');
 const seedTrustedAccounts = require('./seedUsers');
 
 const connectDB = async () => {
-  const mongoURI = process.env.MONGO_URI || 'mongodb://localhost:27017/synapse_db';
+  const mongoURI =
+    process.env.MONGODB_URI ||
+    process.env.MONGO_URI ||
+    'mongodb://localhost:27017/synapse_db';
+
   try {
     const conn = await mongoose.connect(mongoURI);
     console.log(`[Database] MongoDB Connected: ${conn.connection.host}`);
