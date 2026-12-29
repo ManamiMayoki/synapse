@@ -5,12 +5,6 @@ import { useToast } from '../../context/ToastContext';
 import BotanicalAuthLayout from './BotanicalAuthLayout';
 import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 
-const ROLES = [
-  { id: 'student', label: 'Student' },
-  { id: 'staff', label: 'Staff' },
-  { id: 'admin', label: 'Admin' },
-];
-
 export default function Register() {
   const { register } = useAuth();
   const { addToast } = useToast();
@@ -19,7 +13,6 @@ export default function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('student');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [validationError, setValidationError] = useState('');
@@ -43,11 +36,11 @@ export default function Register() {
 
     setLoading(true);
     try {
+      // Role is always assigned by the server ('student'); never chosen at signup.
       const res = await register({
         name: name.trim(),
         email: email.trim(),
         password,
-        role,
       });
 
       if (res.success) {
@@ -147,30 +140,10 @@ export default function Register() {
           </div>
         </div>
 
-        <div>
-          <span className="block text-xs font-medium text-[#6B7280] mb-1.5 pl-2">
-            Role
-          </span>
-          <div className="grid grid-cols-3 gap-2">
-            {ROLES.map((item) => {
-              const selected = role === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setRole(item.id)}
-                  className={`py-2.5 rounded-full text-xs font-semibold border transition-all ${
-                    selected
-                      ? 'bg-[#1B4332] text-white border-[#1B4332] shadow-xs'
-                      : 'bg-white text-[#6B7280] border-[#E2E8E5] hover:text-[#111827] hover:border-forest-300'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <p className="text-[11px] text-[#6B7280] pl-2">
+          Self-registration creates a <span className="font-semibold text-[#1B4332]">Student</span> account.
+          Staff and Admin accounts are issued by the department.
+        </p>
 
         <button
           type="submit"

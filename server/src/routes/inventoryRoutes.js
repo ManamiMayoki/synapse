@@ -6,10 +6,11 @@ const {
   addInventoryItem,
   updateTableEquipment,
 } = require('../controllers/inventoryController');
+const { protect, authorize } = require('../middleware/authMiddleware');
 
 router.get('/', getInventory);
 router.get('/ec-lab', getEcLabEquipment);
-router.post('/', addInventoryItem);
-router.put('/ec-lab/table/:tableId', updateTableEquipment);
+router.post('/', protect, authorize('staff', 'admin'), addInventoryItem);
+router.put('/ec-lab/table/:tableId', protect, authorize('staff', 'teacher', 'admin'), updateTableEquipment);
 
 module.exports = router;

@@ -61,11 +61,18 @@ export default function UsersPage() {
     };
   }, [canManageRoles]);
 
-  const handleRoleChange = (userId, newRole) => {
-    setUsersList((prev) =>
-      prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
-    );
-    addToast(`Role updated to ${newRole}.`, 'success', 'Permissions');
+  const handleRoleChange = async (userId, newRole) => {
+    try {
+      const { data } = await api.patch(`/auth/users/${userId}/role`, { role: newRole });
+      if (data?.success) {
+        setUsersList((prev) =>
+          prev.map((u) => (u.id === userId ? { ...u, role: data.user.role } : u))
+        );
+        addToast(data.message || `Role updated to ${newRole}.`, 'success', 'Permissions');
+      }
+    } catch (err) {
+      addToast(err.message || 'Failed to update role.', 'error', 'Permissions');
+    }
   };
 
   const getRoleBadgeClass = (r) => {
