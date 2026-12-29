@@ -153,8 +153,8 @@ const getAllTickets = async (req, res, next) => {
     const { status, roomId } = req.query;
 
     const query = {};
-    if (roomId) query.roomId = roomId;
-    if (status) query.status = status;
+    if (roomId && typeof roomId === 'string') query.roomId = roomId.trim();
+    if (status && typeof status === 'string') query.status = status.trim();
 
     // Find workstations with notes or non-working status
     const workstations = await Workstation.find({

@@ -8,6 +8,7 @@ import { Link, useLocation } from 'react-router-dom';
 export default function BotanicalAuthLayout({ children }) {
   const location = useLocation();
   const isLogin = location.pathname === '/login';
+  const isRegister = location.pathname === '/register';
 
   return (
     <div className="min-h-screen w-full bg-[#F6F8F7] flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
@@ -47,7 +48,7 @@ export default function BotanicalAuthLayout({ children }) {
               <Link
                 to="/register"
                 className={`py-2 rounded-full text-sm font-semibold text-center transition-all ${
-                  !isLogin
+                  isRegister
                     ? 'bg-white text-[#1B4332] shadow-sm border border-[#E2E8E5]'
                     : 'text-[#6B7280] hover:text-[#111827]'
                 }`}
