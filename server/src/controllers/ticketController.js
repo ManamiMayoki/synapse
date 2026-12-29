@@ -1,4 +1,5 @@
 const Workstation = require('../models/Workstation');
+const { recordAudit } = require('../middleware/auditLog');
 
 // @desc    Update PC status (Working / Needs Repair / Fixed) with optional descriptive note
 // @route   POST /api/tickets/pc/:pcId/status
@@ -98,6 +99,14 @@ const addPcNote = async (req, res, next) => {
 
     workstation.notes.unshift(note);
     await workstation.save();
+
+    await recordAudit({
+      req,
+      action: validNewStatus ? 'ticket.status_changed' : 'ticket.note_added',
+      targetType: 'workstation',
+      targetId: pcId,
+      details: `${previousStatus} → ${workstation.status}${description.trim() ? ` | ${description.trim()}` : ''}`.slice(0, 500),
+    });
 
     return res.status(201).json({
       success: true,
