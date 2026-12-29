@@ -1,5 +1,8 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const getJwtSecret = require('../config/jwtSecret');
+
+const VALID_ROLES = ['student', 'teacher', 'staff', 'admin'];
 
 const generateToken = (user) => {
   return jwt.sign(
@@ -11,7 +14,7 @@ const generateToken = (user) => {
       studentId: user.studentId,
       batch: user.batch,
     },
-    process.env.JWT_SECRET || 'synapse_academic_cse_jwt_secret_key_2026_super_secure',
+    getJwtSecret(),
     {
       expiresIn: process.env.JWT_EXPIRES_IN || '7d',
     }
@@ -23,7 +26,9 @@ const generateToken = (user) => {
 // @access  Public
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, role, studentId, batch, department } = req.body;
+    // Public signup always creates a Student account. Privileged roles are
+    // granted only by seeding or by an admin via PATCH /api/auth/users/:id/role.
+    const { name, email, password, studentId, batch, department } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -44,7 +49,7 @@ const register = async (req, res, next) => {
       name: name.trim(),
       email: email.toLowerCase().trim(),
       password,
-      role: role || 'student',
+      role: 'student',
       studentId: studentId ? String(studentId).trim() : '',
       batch: batch ? String(batch).trim() : '',
       department: department || 'Computer Science & Engineering',
@@ -169,4 +174,62 @@ const getUsers = async (req, res, next) => {
   }
 };
 
-module.exports = { register, login, getMe, getUsers };
+// @desc    Update a user's role (admin only)
+// @route   PATCH /api/auth/users/:id/role
+// @access  Private (Admin)
+const updateUserRole = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { role } = req.body;
+
+    if (!VALID_ROLES.includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid role. Must be one of: ${VALID_ROLES.join(', ')}`,
+      });
+    }
+
+    if (String(req.user._id) === String(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot change your own role.',
+      });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    if (user.role === 'admin' && role !== 'admin') {
+      const adminCount = await User.countDocuments({ role: 'admin' });
+      if (adminCount <= 1) {
+        return res.status(400).json({
+          success: false,
+          message: 'Cannot demote the last administrator.',
+        });
+      }
+    }
+
+    const previousRole = user.role;
+    user.role = role;
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Role updated from ${previousRole} to ${role}.`,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        studentId: user.studentId,
+        batch: user.batch,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { register, login, getMe, getUsers, updateUserRole };
