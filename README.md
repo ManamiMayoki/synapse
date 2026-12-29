@@ -122,9 +122,10 @@ The frontend Nginx container serves on port `80` (`http://localhost`) and proxie
    ```env
    PORT=5000
    NODE_ENV=development
-   MONGO_URI=mongodb://localhost:27017/synapse_db
+   MONGODB_URI=mongodb://localhost:27017/synapse_db
    JWT_SECRET=your_jwt_secret_key_here
    JWT_EXPIRES_IN=7d
+   CORS_ORIGIN=http://localhost:5173
    CLIENT_URL=http://localhost:5173
    ```
 2. Install dependencies and run both dev servers from the root:
@@ -155,12 +156,14 @@ The frontend Nginx container serves on port `80` (`http://localhost`) and proxie
    JWT_SECRET=$(openssl rand -hex 32)
    MONGO_ROOT_USERNAME=synapse_admin
    MONGO_ROOT_PASSWORD=$(openssl rand -hex 24)
+   CORS_ORIGIN=https://maorii.me
    SEED_ADMIN_PASSWORD=<strong-admin-password>
-   SEED_STAFF_PASSWORD=<strong-staff-password>
+   SEED_STUDENT_PASSWORD=<strong-student-password>
    EOF
    chmod 600 .env
 
    docker compose up -d --build
+   docker compose exec backend npm run seed
    docker compose ps
    ```
    - `docker-compose.yml` requires `JWT_SECRET` (no hardcoded fallback), enables MongoDB root authentication (`MONGO_URI` uses `authSource=admin`), and **does not publish port `27017`** to the host — MongoDB is reachable only inside `synapse-network`. Docker Compose fails fast if any required variable is missing.
@@ -179,10 +182,15 @@ The frontend Nginx container serves on port `80` (`http://localhost`) and proxie
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api` | Public | API overview and endpoint map |
 | `GET` | `/api/health` | Public | Service health, uptime, and environment status |
-| `POST` | `/api/auth/register` | Public | Register a new user and return JWT |
+| `POST` | `/api/auth/register` | Public | Register a new student account and return JWT |
+| `POST` | `/api/auth/signup` | Public | Alias for student self-registration |
 | `POST` | `/api/auth/login` | Public | Authenticate credentials and return JWT |
+| `POST` | `/api/auth/forgot-password` | Public | Generate a time-limited SHA-256 hashed reset token |
+| `POST` | `/api/auth/reset-password` | Public | Verify reset token and update user password |
 | `GET` | `/api/auth/me` | Authenticated | Fetch current authenticated user profile |
 | `GET` | `/api/auth/users` | Teacher / Staff / Admin | List all registered users |
+| `PATCH` | `/api/auth/users/:id/role` | Admin | Update user role (with self/last-admin guards) |
+| `GET` | `/api/audit` | Admin | List recorded security and activity audit logs |
 | `GET` | `/api/rooms` | Public | List all labs with live workstation counts |
 | `GET` | `/api/rooms/:roomId` | Public | Get room details, workstations, and EC benches |
 | `POST` | `/api/rooms/seed` | Public | Seed default department labs, PCs, and inventory |
@@ -304,7 +312,7 @@ TLS is terminated at the **Cloudflare edge** using a free Cloudflare Edge Certif
 
 ### 2. Rate Limiting
 - **Global:** `server/src/server.js` — `express-rate-limit` caps every `/api` route at **100 requests / 15 min / IP** with `RateLimit-*` standard headers.
-- **Authentication-specific:** `server/src/middleware/rateLimiters.js` + `server/src/routes/authRoutes.js` — `POST /api/auth/login` and `POST /api/auth/register` are limited to **10 failed attempts / 15 min / IP** (`skipSuccessfulRequests: true` so valid logins never consume the budget).
+- **Authentication-specific:** `server/src/middleware/rateLimiters.js` + `server/src/routes/authRoutes.js` — `POST /api/auth/login`, `/api/auth/register`, and `/api/auth/signup` are limited to **10 failed attempts / 15 min / IP** (`authLimiter`), and `POST /api/auth/forgot-password` / `/api/auth/reset-password` are capped at **10 requests / 15 min / IP** (`passwordResetLimiter`).
 - `app.set('trust proxy', 2)` trusts the Cloudflare + Nginx proxy hops only; `client/nginx.conf` appends the real client IP to `X-Forwarded-For`.
 
 ### 3. Security Headers (Helmet)
@@ -325,7 +333,7 @@ npm test
 
 Other baseline controls:
 - **JWT Authentication & RBAC:** `server/src/middleware/authMiddleware.js` verifies Bearer JWT signatures and enforces `authorize(...)` roles; synthetic `synapse_jwt_` dev tokens are rejected when `NODE_ENV=production`.
-- **Password Hashing:** `bcrypt` (`genSalt(10)`) via the pre-save hook in `server/src/models/User.js`.
+- **Password Hashing:** `bcrypt` (`genSalt(12)`) via the pre-save hook in `server/src/models/User.js`, plus SHA-256 hashed password-reset tokens (`resetPasswordToken`, `resetPasswordExpires`).
 - **Database Isolation & Secrets:** Containers communicate over the isolated `synapse-network` bridge, MongoDB port `27017` is **not published** to the host, root credentials are required via `MONGO_ROOT_USERNAME` / `MONGO_ROOT_PASSWORD` (`authSource=admin`), and `JWT_SECRET` / `CORS_ALLOWED_ORIGINS` / `CLIENT_URL` are supplied via environment variables.
 
 ### 7. Activity Audit Log

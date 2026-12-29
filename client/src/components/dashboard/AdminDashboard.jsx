@@ -37,18 +37,38 @@ export default function AdminDashboard() {
       cancelled = true;
     };
   }, [activeTab, addToast]);
-  const [usersList, setUsersList] = useState([
-    { id: 'usr_01', name: 'Alex Vance', email: 'student@synapse.edu', role: 'student', studentId: 'CSE-2022-042' },
-    { id: 'usr_02', name: 'Marcus Holloway', email: 'staff@synapse.edu', role: 'staff', staffId: 'STAFF-LAB-09' },
-    { id: 'usr_03', name: 'Dr. Evelyn Reed', email: 'admin@synapse.edu', role: 'admin', staffId: 'ADMIN-DIR-01' },
-    { id: 'usr_04', name: 'Sarah Jenkins', email: 'sarah.j@synapse.edu', role: 'student', studentId: 'CSE-2021-089' },
-  ]);
+  const [usersList, setUsersList] = useState([]);
 
-  const handleRoleChange = (userId, newRole) => {
-    setUsersList((prev) =>
-      prev.map((u) => (u.id === userId ? { ...u, role: newRole } : u))
-    );
-    addToast(`User role updated to ${newRole}.`, 'success', 'Permissions');
+  useEffect(() => {
+    if (activeTab !== 'users') return;
+    let cancelled = false;
+    api
+      .get('/auth/users')
+      .then((res) => {
+        if (!cancelled && Array.isArray(res.data?.users)) {
+          setUsersList(res.data.users);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) addToast(err.message || 'Failed to load users', 'error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, addToast]);
+
+  const handleRoleChange = async (userId, newRole) => {
+    try {
+      const { data } = await api.patch(`/auth/users/${userId}/role`, { role: newRole });
+      if (data?.success) {
+        setUsersList((prev) =>
+          prev.map((u) => (u.id === userId ? { ...u, role: data.user.role } : u))
+        );
+        addToast(data.message || `User role updated to ${newRole}.`, 'success', 'Permissions');
+      }
+    } catch (err) {
+      addToast(err.message || 'Failed to update role.', 'error', 'Permissions');
+    }
   };
 
   const workingStations = workstations.filter(
