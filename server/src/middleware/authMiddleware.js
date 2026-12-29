@@ -27,7 +27,7 @@ const protect = async (req, res, next) => {
             demoRole === 'staff'
               ? 'Marcus Holloway'
               : demoRole === 'admin'
-              ? 'Dr. Evelyn Reed'
+              ? 'Marufa'
               : 'Alex Vance',
           email: `${demoRole}@synapse.edu`,
           role: demoRole,
@@ -41,7 +41,14 @@ const protect = async (req, res, next) => {
 
       const user = await User.findById(decoded.id).select('-password');
       if (!user) {
-        // Fallback for mock demo tokens in dev mode
+        if (process.env.NODE_ENV === 'production') {
+          return res.status(401).json({
+            success: false,
+            error: 'Unauthorized',
+            message: 'User associated with token no longer exists.',
+          });
+        }
+        // Fallback for DB-free unit tests in dev/test mode
         req.user = {
           id: decoded.id || 'usr_demo',
           name: decoded.name || 'Academic User',
@@ -96,4 +103,4 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize };
+module.exports = { protect, authenticate: protect, authorize };

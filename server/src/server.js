@@ -18,6 +18,7 @@ app.use(helmet());
 // Restricted CORS origin whitelist from env (comma-separated), plus localhost
 // dev origins outside production. Requests from any other origin get no ACAO header.
 const configuredOrigins = (
+  process.env.CORS_ORIGIN ||
   process.env.CORS_ALLOWED_ORIGINS ||
   process.env.CLIENT_URL ||
   'http://localhost:5173'
@@ -123,6 +124,13 @@ app.use((req, res) => {
 // Global Error Handler
 app.use((err, req, res, next) => {
   console.error('[Unhandled Error]', err.stack || err.message);
+  if (err.name === 'CastError' || err.name === 'ValidationError') {
+    return res.status(400).json({
+      success: false,
+      error: 'Bad Request',
+      message: err.message,
+    });
+  }
   res.status(err.status || 500).json({
     error: 'Internal Server Error',
     message: process.env.NODE_ENV === 'production' ? 'Something went wrong.' : err.message,
