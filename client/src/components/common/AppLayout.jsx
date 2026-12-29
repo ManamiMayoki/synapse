@@ -87,6 +87,7 @@ export default function AppLayout({ children, fullBleed = false }) {
     (tickets || [])
       .filter(
         (t) =>
+          t.id?.toLowerCase().includes(q) ||
           t.title?.toLowerCase().includes(q) ||
           t.workstationId?.toLowerCase().includes(q)
       )
@@ -94,7 +95,7 @@ export default function AppLayout({ children, fullBleed = false }) {
       .forEach((t) => {
         results.push({
           type: 'Ticket',
-          title: t.title,
+          title: `${t.id} — ${t.title}`,
           subtitle: `${t.workstationId} • ${t.status}`,
           action: () => navigate('/tickets'),
         });

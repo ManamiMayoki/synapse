@@ -33,6 +33,11 @@ services:
       JWT_SECRET: synapse_dev_jwt_secret_key_2026
       JWT_EXPIRES_IN: 7d
       CLIENT_URL: https://maorii.me
+      # CHANGE THESE PASSWORDS before deploying; they bootstrap the first admin/staff accounts.
+      SEED_ADMIN_EMAIL: admin@synapse.edu
+      SEED_ADMIN_PASSWORD: ChangeMe_Before_Deploy_2026!
+      SEED_STAFF_EMAIL: staff@synapse.edu
+      SEED_STAFF_PASSWORD: ChangeMe_Before_Deploy_2026!
     depends_on:
       mongodb:
         condition: service_healthy
