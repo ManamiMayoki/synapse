@@ -87,6 +87,7 @@ export default function AppLayout({ children, fullBleed = false }) {
     (tickets || [])
       .filter(
         (t) =>
+          t.id?.toLowerCase().includes(q) ||
           t.title?.toLowerCase().includes(q) ||
           t.workstationId?.toLowerCase().includes(q)
       )
@@ -94,7 +95,7 @@ export default function AppLayout({ children, fullBleed = false }) {
       .forEach((t) => {
         results.push({
           type: 'Ticket',
-          title: t.title,
+          title: `${t.id} — ${t.title}`,
           subtitle: `${t.workstationId} • ${t.status}`,
           action: () => navigate('/tickets'),
         });
@@ -347,6 +348,16 @@ export default function AppLayout({ children, fullBleed = false }) {
                 </div>
               )}
             </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Logout"
+              title="Logout"
+              className="w-10 h-10 rounded-full bg-[#F6F8F7] border border-[#E2E8E5] hover:border-forest-300 flex items-center justify-center text-[#111827] transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
 
             <div className="flex items-center space-x-2.5 pl-2">
               {user?.avatar ? (
