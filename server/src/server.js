@@ -38,6 +38,10 @@ app.use('/api', limiter);
 app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
+// Strip MongoDB operator ($ne, $gt, ...) and dotted keys from all user input
+const sanitizeInput = require('./middleware/sanitizeInput');
+app.use(sanitizeInput);
+
 // Import MVC Route Handlers
 const authRoutes = require('./routes/authRoutes');
 const roomRoutes = require('./routes/roomRoutes');
