@@ -1,5 +1,6 @@
 const Workstation = require('../models/Workstation');
 const Ticket = require('../models/Ticket');
+const { recordAudit } = require('../middleware/auditLog');
 
 // @desc    Update PC status (Working / Needs Repair / Fixed) with optional descriptive note
 // @route   POST /api/tickets/pc/:pcId/status
@@ -190,6 +191,13 @@ const createTicket = async (req, res, next) => {
       reportedBy: req.user._id,
       reporterName: req.user.name,
     });
+    await recordAudit({
+      req,
+      action: 'ticket.created',
+      targetType: 'ticket',
+      targetId: String(ticket._id),
+      details: `${ticket.pcId} | ${ticket.status}`,
+    });
     return res.status(201).json({ success: true, ticket: toClient(ticket) });
   } catch (error) {
     if (error.name === 'ValidationError') error.status = 400;
@@ -215,6 +223,13 @@ const updateTicket = async (req, res, next) => {
       const stillOpen = await Ticket.exists({ pcId: ticket.pcId, status: { $ne: 'resolved' } });
       if (!stillOpen) await Workstation.updateOne({ pcId: ticket.pcId }, { status: 'Fixed' });
     }
+    await recordAudit({
+      req,
+      action: 'ticket.status_changed',
+      targetType: 'ticket',
+      targetId: String(ticket._id),
+      details: `${ticket.pcId} | ${ticket.status}`,
+    });
     return res.json({ success: true, ticket: toClient(ticket) });
   } catch (error) {
     if (error.name === 'ValidationError' || error.name === 'CastError') error.status = 400;
