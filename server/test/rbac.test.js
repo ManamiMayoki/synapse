@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 
 const { app } = require('../src/server');
 const User = require('../src/models/User');
+const AuditLog = require('../src/models/AuditLog');
 const getJwtSecret = require('../src/config/jwtSecret');
 const { protect, authorize } = require('../src/middleware/authMiddleware');
 const { authLimiter } = require('../src/middleware/rateLimiters');
@@ -16,13 +17,18 @@ const ticketRoutes = require('../src/routes/ticketRoutes');
 let server;
 let baseUrl;
 
+const originalAuditCreate = AuditLog.create;
+
 test.before(async () => {
+  // Audit writes are fail-open; stub them so these DB-free tests don't wait on Mongo buffering.
+  AuditLog.create = async () => ({});
   server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
 
 test.after(async () => {
+  AuditLog.create = originalAuditCreate;
   await new Promise((resolve) => server.close(resolve));
 });
 

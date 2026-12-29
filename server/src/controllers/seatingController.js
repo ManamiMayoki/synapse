@@ -1,5 +1,6 @@
 const Workstation = require('../models/Workstation');
 const Room = require('../models/Room');
+const { recordAudit } = require('../middleware/auditLog');
 
 // Helper to validate [Student ID] + [Batch] format (e.g. 364-32)
 const isValidSeatingTag = (tag) => {
@@ -92,6 +93,14 @@ const claimSeat = async (req, res, next) => {
 
     await workstation.save();
 
+    await recordAudit({
+      req,
+      action: 'seat.claimed',
+      targetType: 'workstation',
+      targetId: pcId,
+      details: `Student [${tag}] claimed ${pcId} in ${workstation.roomId}`,
+    });
+
     return res.status(200).json({
       success: true,
       message: `Seat successfully claimed at ${pcId} for student [${tag}].`,
@@ -129,6 +138,14 @@ const vacateSeat = async (req, res, next) => {
     };
 
     await workstation.save();
+
+    await recordAudit({
+      req,
+      action: 'seat.vacated',
+      targetType: 'workstation',
+      targetId: pcId,
+      details: `Vacated from [${previousTag || 'N/A'}]`,
+    });
 
     return res.status(200).json({
       success: true,
@@ -299,6 +316,14 @@ const teacherRandomReallocate = async (req, res, next) => {
     // Update Room exam mode
     await Room.updateOne({ roomId }, { $set: { examMode: true } });
 
+    await recordAudit({
+      req,
+      action: 'seating.exam_reallocated',
+      targetType: 'room',
+      targetId: roomId,
+      details: `Random exam allocation of ${studentsToSeat.length} students across verified working PCs`,
+    });
+
     return res.status(200).json({
       success: true,
       message: `Teacher Exam Override complete: ${studentsToSeat.length} students randomly reallocated across verified working PCs only.`,
@@ -372,6 +397,14 @@ const teacherManualAllocate = async (req, res, next) => {
 
     await workstation.save();
 
+    await recordAudit({
+      req,
+      action: 'seating.manual_allocated',
+      targetType: 'workstation',
+      targetId: pcId,
+      details: `Student [${tag}] manually assigned via teacher override`,
+    });
+
     return res.status(200).json({
       success: true,
       message: `Teacher Override: Student [${tag}] manually allocated to ${pcId}.`,
@@ -404,6 +437,14 @@ const resetAllocations = async (req, res, next) => {
     );
 
     await Room.updateOne({ roomId }, { $set: { examMode: false } });
+
+    await recordAudit({
+      req,
+      action: 'seating.reset',
+      targetType: 'room',
+      targetId: roomId,
+      details: `Reset ${result.modifiedCount} workstation allocations and disabled exam mode`,
+    });
 
     return res.status(200).json({
       success: true,

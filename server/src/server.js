@@ -72,6 +72,7 @@ const roomRoutes = require('./routes/roomRoutes');
 const seatingRoutes = require('./routes/seatingRoutes');
 const ticketRoutes = require('./routes/ticketRoutes');
 const inventoryRoutes = require('./routes/inventoryRoutes');
+const auditRoutes = require('./routes/auditRoutes');
 
 // Health Check Endpoint
 app.get('/api/health', (req, res) => {
@@ -91,6 +92,7 @@ app.use('/api/rooms', roomRoutes);
 app.use('/api/seating', seatingRoutes);
 app.use('/api/tickets', ticketRoutes);
 app.use('/api/inventory', inventoryRoutes);
+app.use('/api/audit', auditRoutes);
 
 // API Overview Endpoint
 app.get('/api', (req, res) => {
@@ -105,6 +107,7 @@ app.get('/api', (req, res) => {
       seating: '/api/seating',
       tickets: '/api/tickets',
       inventory: '/api/inventory',
+      audit: '/api/audit',
     },
   });
 });

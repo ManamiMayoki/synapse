@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const getJwtSecret = require('../config/jwtSecret');
+const { recordAudit } = require('../middleware/auditLog');
 
 const VALID_ROLES = ['student', 'teacher', 'staff', 'admin'];
 
@@ -60,6 +61,14 @@ const register = async (req, res, next) => {
       studentId: studentId ? String(studentId).trim() : '',
       batch: batch ? String(batch).trim() : '',
       department: department || 'Computer Science & Engineering',
+    });
+
+    await recordAudit({
+      req,
+      action: 'user.registered',
+      targetType: 'user',
+      targetId: user._id,
+      details: `Self-registration created role: ${user.role}`,
     });
 
     const token = generateToken(user);
@@ -226,6 +235,14 @@ const updateUserRole = async (req, res, next) => {
     const previousRole = user.role;
     user.role = role;
     await user.save();
+
+    await recordAudit({
+      req,
+      action: 'role.changed',
+      targetType: 'user',
+      targetId: user._id,
+      details: `${previousRole} → ${role} (${user.email})`,
+    });
 
     return res.status(200).json({
       success: true,
