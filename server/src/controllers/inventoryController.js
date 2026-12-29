@@ -1,5 +1,6 @@
 const Inventory = require('../models/Inventory');
 const Room = require('../models/Room');
+const { recordAudit } = require('../middleware/auditLog');
 
 // @desc    Get all inventory items (EC Lab electronic equipment, microcontrollers, tools)
 // @route   GET /api/inventory
@@ -90,6 +91,14 @@ const addInventoryItem = async (req, res, next) => {
       condition: condition || 'Good',
     });
 
+    await recordAudit({
+      req,
+      action: 'inventory.item_created',
+      targetType: 'inventory',
+      targetId: item.itemId,
+      details: `${item.name} (${item.sku}) × ${item.totalQty}`,
+    });
+
     return res.status(201).json({
       success: true,
       message: `${item.name} successfully registered in laboratory asset inventory.`,
@@ -127,6 +136,14 @@ const updateTableEquipment = async (req, res, next) => {
     if (notes !== undefined) table.equipment.notes = notes;
 
     await room.save();
+
+    await recordAudit({
+      req,
+      action: 'inventory.table_updated',
+      targetType: 'table',
+      targetId: tableId,
+      details: JSON.stringify(table.equipment),
+    });
 
     return res.status(200).json({
       success: true,

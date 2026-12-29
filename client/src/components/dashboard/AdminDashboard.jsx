@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLabData } from '../../context/LabDataContext';
 import { useToast } from '../../context/ToastContext';
+import api from '../../services/api';
 import StatCard from '../common/StatCard';
 import StatusBadge from '../common/StatusBadge';
 import AnalyticsBarChart from './AnalyticsBarChart';
@@ -13,7 +14,29 @@ export default function AdminDashboard() {
   const { addToast } = useToast();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'risks' | 'users'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'risks' | 'users' | 'audit'
+  const [auditLogs, setAuditLogs] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+
+  useEffect(() => {
+    if (activeTab !== 'audit') return;
+    let cancelled = false;
+    setAuditLoading(true);
+    api
+      .get('/audit?limit=100')
+      .then((res) => {
+        if (!cancelled) setAuditLogs(res.data.logs || []);
+      })
+      .catch((err) => {
+        if (!cancelled) addToast(err.message || 'Failed to load audit log', 'error');
+      })
+      .finally(() => {
+        if (!cancelled) setAuditLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, addToast]);
   const [usersList, setUsersList] = useState([
     { id: 'usr_01', name: 'Alex Vance', email: 'student@synapse.edu', role: 'student', studentId: 'CSE-2022-042' },
     { id: 'usr_02', name: 'Marcus Holloway', email: 'staff@synapse.edu', role: 'staff', staffId: 'STAFF-LAB-09' },
@@ -120,6 +143,7 @@ export default function AdminDashboard() {
           { id: 'overview', label: 'Analytics Overview' },
           { id: 'risks', label: 'Failure Alerts' },
           { id: 'users', label: 'Permissions' },
+          { id: 'audit', label: 'Audit Log' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -293,6 +317,59 @@ export default function AdminDashboard() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {activeTab === 'audit' && (
+        <div className="rounded-[20px] bg-white border border-[#E2E8E5] shadow-card overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E2E8E5] flex items-center justify-between">
+            <div>
+              <h3 className="text-base font-bold text-[#111827]">Activity Audit Log</h3>
+              <p className="text-xs text-[#6B7280] mt-0.5">
+                Latest 100 recorded actions across role changes, seating, tickets and inventory
+              </p>
+            </div>
+            <span className="text-xs font-semibold text-[#1B4332] bg-[#D8F3DC] px-3 py-1 rounded-full">
+              {auditLogs.length} entries
+            </span>
+          </div>
+          {auditLoading ? (
+            <div className="px-6 py-10 text-center text-sm text-[#6B7280]">Loading audit log…</div>
+          ) : auditLogs.length === 0 ? (
+            <div className="px-6 py-10 text-center text-sm text-[#6B7280]">No audit entries recorded yet.</div>
+          ) : (
+            <div className="overflow-x-auto max-h-[460px]">
+              <table className="w-full text-left">
+                <thead className="bg-[#F8FAF9] text-[11px] uppercase tracking-wider text-[#6B7280]">
+                  <tr>
+                    <th className="px-6 py-3 font-semibold">When</th>
+                    <th className="px-6 py-3 font-semibold">Actor</th>
+                    <th className="px-6 py-3 font-semibold">Action</th>
+                    <th className="px-6 py-3 font-semibold">Target</th>
+                    <th className="px-6 py-3 font-semibold">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8E5] text-xs text-[#111827]">
+                  {auditLogs.map((log) => (
+                    <tr key={log._id}>
+                      <td className="px-6 py-3 whitespace-nowrap text-[#6B7280]">
+                        {new Date(log.createdAt).toLocaleString()}
+                      </td>
+                      <td className="px-6 py-3 whitespace-nowrap font-semibold">
+                        {log.actorName}
+                        <span className="ml-1 text-[10px] uppercase text-[#6B7280]">({log.actorRole})</span>
+                      </td>
+                      <td className="px-6 py-3 whitespace-nowrap font-mono text-[#1B4332]">{log.action}</td>
+                      <td className="px-6 py-3 whitespace-nowrap text-[#6B7280]">
+                        {log.targetType}{log.targetId ? `:${log.targetId}` : ''}
+                      </td>
+                      <td className="px-6 py-3 max-w-md truncate text-[#6B7280]">{log.details || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
     </div>
